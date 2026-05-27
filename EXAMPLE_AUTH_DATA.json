@@ -1,73 +1,73 @@
 {
-    "description": "Exemple complet de la structure de données auth.json avec explications",
+    "description": "Exemple de structure auth v2. Les valeurs cryptographiques sont raccourcies pour la lisibilite.",
+    "schema_version": 2,
     "users": [{
-            "id": "user_1716815400000_abc123def456",
-            "username": "alice_smith",
+            "id": "user_1716815400000_abcd",
+            "username": "alice_demo",
+            "username_normalized": "alice_demo",
             "email": "alice@example.com",
-            "password_hash": "a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8s9t0u1v2w3x4y5z6a7b8c9d0:e1f2g3h4i5j6k7l8m9n0o1p2q3r4s5t6u7v8w9x0y1z2a3b4c5d6e7f8g9h0",
+            "email_normalized": "alice@example.com",
+            "password_hash": "pbkdf2_sha256$600000$random_salt_base64url$derived_hash_base64url",
             "auth_method": "classic",
             "created_at": "2026-05-27T10:00:00Z",
-            "last_login": "2026-05-27T14:30:00Z",
+            "last_login": null,
             "is_active": true
         },
         {
-            "id": "zk_user_1716815500000_xyz789abc456",
-            "username": "zk_bob_wallet",
+            "id": "zk_user_1716815500000_xyz",
+            "username": "zk_citoyen_alpha",
+            "username_normalized": "zk_citoyen_alpha",
             "email": null,
-            "password_hash": "b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8s9t0u1v2w3x4y5z6a7b8c9d0e1:f2g3h4i5j6k7l8m9n0o1p2q3r4s5t6u7v8w9x0y1z2a3b4c5d6e7f8g9h0i1",
+            "password_hash": null,
             "auth_method": "zero_knowledge",
+            "zk_id": "citoyen_alpha",
+            "zk_id_normalized": "citoyen_alpha",
             "created_at": "2026-05-27T11:00:00Z",
             "last_login": null,
             "is_active": true
         }
     ],
     "zk_wallets": [{
-        "id": "zk_wallet_1716815500000",
-        "user_id": "zk_user_1716815500000_xyz789abc456",
-        "public_key": "{\"kty\":\"RSA\",\"use\":\"sig\",\"alg\":\"RS256\",\"n\":\"0vx7agoebGcQSuuPiLJXZptN9nndrQmbXEps2aiAFbWhM78LhWx4cbbfAAtVT86zwu1RK7aPFFxuhDR1L6tSoc_BJECPebWKRXjBZCiFV4n3oknjhMstn64tZ_2W-5JsGY4Hc5n9yBXArwl93lqt7_RN5w6Cf0h4QyQ5v-65YGjQR0_FDW2QvzqY368QQMicAtaSqzs8KJZgnYb9c7d0zgdAZHzu6qMQvRL5hajrn1n91CbOpbISD08qNLyrdkt-bFTWhAI4vMQFh6WeZu0fM4lFd2NcRwr3XPksINHaQ-G_xBniIqbw0Ls1jF44-csFCur-kEgU8awapJzKnqDKgw\",\"e\":\"AQAB\"}",
-        "private_key_encrypted": "U2FsdGVkX1+8VZAhEYzQ3c4F5dG6hI7jK8lM9nO0pQ1rS2tU3vW4xY5zA6bC7dE8fG9hI0jK1lM2nO3pQ4rS5tU6vW7xY8zA9bC0dE1fG2hI3jK4lM5nO6pQ7rS8tU9vW0xY1zA2bC3dE4fG5hI6jK7lM8nO9pQ0qR1sT2uV3wX4yZ5aA6bC6dE7fG8hI7jK8lM9nO0pQ1rS2tU3vW4xY5zB7cD8eF9gH0iJ1kL2mN3oO4pP5qQ6rR7sS8tT9uU0vV1wW2xX3yY4zA5bC6cD7eE8fF9gG0hI0jJ1kK2lL3mM4nN5oO6pP6qQ7rR8sS9tT0uU1vV2wW3xX4yY5zA6bC7cD8eE9fF0gG1hH2iI2jJ3kK3lL4mM5nN6oO7pP7qQ8rR9sS0tT1uU2vV3wW4xX5yY6zA7bC8cD9eE0fF1gG2hH3iI3jJ4kK4lL5mM6nN7oO8pP8qQ9rS0tT2uU3vV4wW5xX6yY7zA8bC9cD0eE1fF2gG3hH4iI4jJ5kK5lL6mM7nN8oO9pP9qQ0rR1sT3uV5wW6xX7yY8zA9bC0dE2fF3gG4hH5iI5jJ6kK6lL7mM8nN9oO0pP0qQ1rR2sT4uV6wW7xX8yY9zA0bC1dE3fF4gG5hH6iI6jJ7kK7lL8mM9nN0oO1pP1qQ2rR3sT5uV7wW8xX9yY0zA1bC2dE4fF5gG6hH7iI7jJ8kK8lL9mM0nN1oO2pP2qQ3rR4sT6uV8wW9xX0yY1zA2bC3dE5fF6gG7hH8iI8jJ9kK9lL0mM1nN2oO3pP3qQ4rR5sT7uV9wW0xX1yY2zA3bC4dE6fF7gG8hH9iI9jJ0kK0lL1mM2nN3oO4pP4qQ5rR6sT8uV0wW1xX2yY3zA4bC5dE7fF8gG9hH0iI0jJ1kK1lL2mM3nN4oO5pP5qQ6rR7sT9uV1wW2xX3yY4zA5bC6dE8fF9gG0hI1jJ2kK2lL3mM4nN5oO6pP6qQ7rR8sT0uV2wW3xX4yY5zA6bC7dE9fG0hI2jJ3kK3lL4mM5nN6oO7pP7qQ8rR9sT1uV3wW4xX5yY6zA7bC8dE0fG1hI3jJ4kK4lL5mM6nN7oO8pP8qQ9rS0tT2uV4wW5xX6yY7zA8bC9dE1fG2hI4jJ5kK5lL6mM7nN8oO9pP9qQ0rS1sT3uV5wW6xX7yY8zA9bC0dE2fG3hI5jJ6kK6lL7mM8nN9oO0pQ0qR1sT4uV6wW7xX8yY9zA0bC1dE3fG4hI6jJ7kK7lL8mM9nN0oO1pQ1qR2sT5uV7wW8xX9yY0zA1bC2dE4fG5hI7jJ8kK8lL9mM0nN1oO2pQ2qR3sT6uV8wW9xX0yY1zA2bC3dE5fG6hI8jJ9kK9lL0mM1nN2oO3pQ3qR4sT7uV9wW0xX1yY2zA3bC4dE6fG7hI9jJ0kK0lL1mM2nN3oO4pQ4qR5sT8uV0wW1xX2yY3zA4bC5dE7fG8hI0jJ1kK1lL2mM3nN4oO5pQ5qR6sT9uV1wW2xX3yY4zA5bC6dE8fG9hI1jJ2kK2lL3mM4nN5oO6pQ6qR7sT0uV2wW3xX4yY5zA6bC7dE9fG0hI2jJ3kK3lL4mM5nN6oO7pQ7qR8sT1uV3wW4xX5yY6zA7bC8dE0fG1hI3jJ4kK4lL5mM6nN7oO8pQ8qR9sT2uV4wW5xX6yY7zA8bC9dE1fG2hI4jJ5kK5lL6mM7nN8oO9pQ9qR0sT3uV5wW6xX7yY8zA9bC0dE2fG3hI5jJ6kK6lL7mM8nN9oO0pQ0qR1sT4uV6wW7xX8yY9zA0bC1dE3fG4hI6jJ7kK7lL8mM9nN0oO1pQ1qR2sT5uV7wW8xX9yY0zA1bC2dE4fG5hI7jJ8kK8lL9mM0nN1oO2pQ2qR3sT6uV8wW9xX0yY1zA2bC3dE5fG6hI8jJ9kK9lL0mM1nN2oO3pQ3qR4sT7uV9wW0xX1yY2zA3bC4dE6fG7hI9jJ0kK0lL1mM2nN3oO4pQ4qR5sT8uV0wW1xX2yY3zA4bC5dE7fG8hI0jJ1kK1lL2mM3nN4oO5pQ5",
-        "zero_knowledge_proof": "sha256_c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8s9t0u1v2w3x4y5z6a7b8c9d0e1f2g3",
+        "id": "zk_wallet_1716815500000_demo",
+        "user_id": "zk_user_1716815500000_xyz",
+        "zk_id": "citoyen_alpha",
+        "zk_id_normalized": "citoyen_alpha",
+        "public_key": "{\"kty\":\"EC\",\"crv\":\"P-256\",\"x\":\"...\",\"y\":\"...\"}",
+        "public_key_fingerprint": "sha256_public_key_fingerprint",
+        "private_key_encrypted": "{\"v\":1,\"alg\":\"AES-256-GCM\",\"kdf\":\"PBKDF2-HMAC-SHA256\",\"iterations\":600000,\"salt\":\"...\",\"iv\":\"...\",\"ct\":\"...\"}",
+        "proof_type": "ECDSA challenge-response + encrypted KYC commitment",
+        "kyc": {
+            "status": "self_attested",
+            "commitment": "sha256_canonical_kyc_plus_private_salt",
+            "public_claims": {
+                "age_over_18": true,
+                "country_group": "EU",
+                "document_attested": true,
+                "disclosed_fields": ["age_over_18", "country_group", "document_attested"],
+                "assurance_level": "local_demo_self_attested"
+            },
+            "encrypted_vault": "{\"v\":1,\"alg\":\"AES-256-GCM\",\"kdf\":\"PBKDF2-HMAC-SHA256\",\"iterations\":600000,\"salt\":\"...\",\"iv\":\"...\",\"ct\":\"...\"}",
+            "verified_at": "2026-05-27T11:00:00Z"
+        },
         "created_at": "2026-05-27T11:00:00Z",
         "is_active": true
     }],
     "sessions": [{
-        "id": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE3MTY4MTU0MDAsImV4cCI6MTcxNzQyMDIwMH0.signature_random_crypto_here",
-        "user_id": "user_1716815400000_abc123def456",
+        "id": "ldc_random_session_token",
+        "user_id": "user_1716815400000_abcd",
+        "auth_method": "classic",
         "created_at": "2026-05-27T14:30:00Z",
-        "expires_at": "2026-06-03T14:30:00Z"
+        "expires_at": "2026-05-27T15:30:00Z"
     }],
     "config": {
-        "password_algorithm": "SHA-256",
+        "schema_version": 2,
+        "password_algorithm": "PBKDF2-HMAC-SHA256",
+        "iterations": 600000,
         "salt_size_bytes": 16,
-        "hash_length": 64,
-        "zk_algorithm": "RSA-2048",
-        "session_duration_days": 7,
-        "created_at": "2026-05-27T15:00:00Z"
-    },
-    "metadata": {
-        "documentation": {
-            "users": "Tableau d'objets utilisateur avec username et password_hash chiffré",
-            "zk_wallets": "Wallets Zero Knowledge avec clés publique/privée et preuve ZK",
-            "sessions": "Sessions actives avec JWT tokens",
-            "config": "Configuration globale du système d'authentification"
-        },
-        "password_hash_format": {
-            "explanation": "Format: hash:salt (hexadécimal)",
-            "hash": "SHA-256(password + salt)",
-            "salt": "16 bytes aléatoires générés par crypto.getRandomValues()",
-            "example": "a1b2c3d4...(64 chars):e5f6g7h8...(32 chars)"
-        },
-        "private_key_encryption": {
-            "explanation": "Clé privée RSA chiffrée avec XOR(SHA-256(password))",
-            "algorithm": "XOR avec dérivation de clé SHA-256",
-            "encoding": "Base64",
-            "security_note": "Jamais stockée en clair, toujours dérivée du password lors du login"
-        },
-        "zero_knowledge_proof": {
-            "explanation": "Preuve ZK générée pour vérification sans révéler le password",
-            "generation": "SHA-256(password + public_key)",
-            "verification": "Recalculer le hash et comparer",
-            "advantage": "Le password original n'est jamais transmis au serveur"
-        }
+        "key_size_bits": 256,
+        "private_key_algorithm": "AES-256-GCM",
+        "signature_algorithm": "ECDSA-P256-SHA256",
+        "kyc_commitment_algorithm": "SHA-256",
+        "session_duration_minutes": 60
     }
 }

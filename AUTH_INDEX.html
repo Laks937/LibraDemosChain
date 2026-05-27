@@ -223,16 +223,16 @@
                     <div class="stat-label">Méthodes Auth</div>
                 </div>
                 <div class="stat">
-                    <div class="stat-value">9</div>
-                    <div class="stat-label">Fichiers Créés</div>
+                    <div class="stat-value">10</div>
+                    <div class="stat-label">Fichiers Auth</div>
                 </div>
                 <div class="stat">
-                    <div class="stat-value">~2.5K</div>
-                    <div class="stat-label">Lignes de Code</div>
+                    <div class="stat-value">v2</div>
+                    <div class="stat-label">Schéma Auth</div>
                 </div>
                 <div class="stat">
-                    <div class="stat-value">100%</div>
-                    <div class="stat-label">Documenation</div>
+                    <div class="stat-value">ZK-KYC</div>
+                    <div class="stat-label">Documentation</div>
                 </div>
             </div>
         </div>
@@ -248,19 +248,25 @@
             <div class="card">
                 <h2>📚 Guide Utilisateur</h2>
                 <p>Documentation complète sur comment utiliser les deux systèmes d'authentification, avec exemples de code et scénarios.</p>
-                <a href="AUTH_README.md" class="btn btn-secondary">Lire le Guide →</a>
+                <a href="README.md" class="btn btn-secondary">Lire le Guide →</a>
             </div>
 
             <div class="card">
                 <h2>🔧 Docs Techniques</h2>
-                <p>Documentation détaillée en JSON avec toutes les spécifications techniques, structures de données, et implémentation.</p>
-                <a href="AUTHENTICATION_DOCS.json" class="btn btn-secondary">Voir les Specs →</a>
+                <p>Configuration JSON actuelle avec schema v2, algorithmes de chiffrement et paramètres de session.</p>
+                <a href="auth.json" class="btn btn-secondary">Voir les Specs →</a>
             </div>
 
             <div class="card">
                 <h2>📊 Résumé du Système</h2>
-                <p>Vue complète de ce qui a été implémenté, architecture, sécurité, et prochaines étapes pour la production.</p>
-                <a href="SYSTEM_SUMMARY.md" class="btn btn-secondary">Consulter →</a>
+                <p>Vue synthétique de ce qui est implémenté, des limites front-end et des prochaines étapes production.</p>
+                <a href="README.md" class="btn btn-secondary">Consulter →</a>
+            </div>
+
+            <div class="card">
+                <h2>🧭 Brief ZK-KYC</h2>
+                <p>Explication concrete pour le dev MVP web: policies par pays, biometrie provider, credentials, preuves ZK et nullifiers.</p>
+                <a href="ZK_KYC_DEV_BRIEF.md" class="btn btn-secondary">Lire le Brief →</a>
             </div>
 
             <div class="card">
@@ -289,7 +295,7 @@
         </div>
 
         <div class="files-section">
-            <h2>📁 Fichiers Créés</h2>
+            <h2>📁 Fichiers Auth</h2>
 
             <div class="file-list">
                 <div class="file-item">
@@ -314,44 +320,44 @@
                 </div>
 
                 <div class="file-item">
-                    <div class="file-name">📖 AUTH_README.md</div>
-                    <div class="file-desc">Guide d'utilisation complet et explicatif</div>
-                    <div class="file-size">5.6 KB | Markdown</div>
+                    <div class="file-name">📖 README.md</div>
+                    <div class="file-desc">Guide rapide et limites du prototype</div>
+                    <div class="file-size">Markdown</div>
                     <div class="status">✓ Complet</div>
                 </div>
 
                 <div class="file-item">
-                    <div class="file-name">📋 AUTHENTICATION_DOCS.json</div>
-                    <div class="file-desc">Documentation technique détaillée</div>
-                    <div class="file-size">10 KB | JSON</div>
+                    <div class="file-name">🧭 ZK_KYC_DEV_BRIEF.md</div>
+                    <div class="file-desc">Architecture cible ZK-KYC internationale pour le dev MVP web</div>
+                    <div class="file-size">Markdown</div>
                     <div class="status">✓ Détaillé</div>
                 </div>
 
                 <div class="file-item">
                     <div class="file-name">💡 EXAMPLE_AUTH_DATA.json</div>
                     <div class="file-desc">Exemples de structures de données</div>
-                    <div class="file-size">5.5 KB | JSON</div>
+                    <div class="file-size">JSON</div>
                     <div class="status">✓ Réaliste</div>
                 </div>
 
                 <div class="file-item">
-                    <div class="file-name">🎯 SYSTEM_SUMMARY.md</div>
-                    <div class="file-desc">Résumé complet du système</div>
-                    <div class="file-size">8 KB | Markdown</div>
+                    <div class="file-name">📚 AUTH_INDEX.html</div>
+                    <div class="file-desc">Page d'acces rapide aux ressources auth</div>
+                    <div class="file-size">HTML</div>
                     <div class="status">✓ Résumé</div>
                 </div>
 
                 <div class="file-item">
                     <div class="file-name">📝 CHANGELOG.md</div>
                     <div class="file-desc">Liste des changements et modifications</div>
-                    <div class="file-size">8.8 KB | Markdown</div>
+                    <div class="file-size">Markdown</div>
                     <div class="status">✓ Complet</div>
                 </div>
 
                 <div class="file-item">
                     <div class="file-name">🧪 auth-test.js</div>
                     <div class="file-desc">Suite de tests et script de démonstration</div>
-                    <div class="file-size">11 KB | JavaScript</div>
+                    <div class="file-size">JavaScript</div>
                     <div class="status">✓ Test Ready</div>
                 </div>
             </div>
@@ -364,7 +370,7 @@
                     <h3 style="color: #41e6a1; margin-bottom: 1rem;">✅ Authentification Classique</h3>
                     <ul style="color: #cbd5e1; line-height: 2;">
                         <li>Username + Email + Password</li>
-                        <li>SHA-256 + Salt 16 bytes</li>
+                        <li>PBKDF2-HMAC-SHA256 + salt 16 bytes</li>
                         <li>Validation simple et rapide</li>
                         <li>Accès standard</li>
                     </ul>
@@ -372,10 +378,10 @@
                 <div>
                     <h3 style="color: #c8b6ff; margin-bottom: 1rem;">🔒 Zero Knowledge (ZK)</h3>
                     <ul style="color: #cbd5e1; line-height: 2;">
-                        <li>Identifiant ZK + Password</li>
-                        <li>RSA-2048 + Preuves ZK</li>
-                        <li>Sécurité maximale</li>
-                        <li>Support blockchain</li>
+                        <li>Identifiant ZK + mot de passe local</li>
+                        <li>ECDSA P-256 + challenge signé</li>
+                        <li>KYC chiffré AES-GCM</li>
+                        <li>Claims KYC minimaux</li>
                     </ul>
                 </div>
             </div>

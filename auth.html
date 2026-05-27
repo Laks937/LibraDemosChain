@@ -191,7 +191,8 @@
             flex-direction: column;
         }
         
-        input {
+        input,
+        select {
             width: 100%;
             padding: 0.875rem 1rem;
             border-radius: 0.75rem;
@@ -203,7 +204,13 @@
             font-size: 0.95rem;
         }
         
-        input:focus {
+        select {
+            appearance: none;
+            color-scheme: dark;
+        }
+        
+        input:focus,
+        select:focus {
             outline: none;
             border-color: var(--accent-cyan);
             background: rgba(76, 201, 240, 0.05);
@@ -212,6 +219,48 @@
         
         input::placeholder {
             color: var(--text-muted);
+        }
+        
+        .hint {
+            margin-top: 0.5rem;
+            color: var(--text-muted);
+            font-size: 0.78rem;
+            line-height: 1.45;
+        }
+        
+        .password-meter {
+            height: 6px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.08);
+            overflow: hidden;
+            margin-top: 0.65rem;
+        }
+        
+        .password-meter span {
+            display: block;
+            height: 100%;
+            width: 0%;
+            border-radius: inherit;
+            background: var(--accent-coral);
+            transition: var(--transition);
+        }
+        
+        .consent-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+            padding: 0.9rem;
+            border: 1px solid var(--border-color);
+            border-radius: 0.75rem;
+            background: rgba(255, 255, 255, 0.02);
+            text-transform: none;
+            letter-spacing: 0;
+            line-height: 1.45;
+        }
+        
+        .consent-row input {
+            width: auto;
+            margin-top: 0.2rem;
         }
         /* BUTTON */
         
@@ -474,16 +523,20 @@
 
                 <div class="glass-panel">
                     <div class="tab-switcher">
-                        <button class="tab-btn active" onclick="switchTab('classic-login')">Connexion</button>
-                        <button class="tab-btn" onclick="switchTab('classic-register')">Inscription</button>
-                        <button class="tab-btn" onclick="switchTab('zk-tab')">Zero Knowledge</button>
+                        <button class="tab-btn active" data-tab-target="classic-login" onclick="switchTab('classic-login', this)">Connexion</button>
+                        <button class="tab-btn" data-tab-target="classic-register" onclick="switchTab('classic-register', this)">Inscription</button>
+                        <button class="tab-btn" data-tab-target="zk-tab" onclick="switchTab('zk-tab', this)">ZK KYC</button>
                     </div>
 
                     <!-- CLASSIC LOGIN -->
-                    <form id="classic-login" class="form-tabs active" onsubmit="handleClassicLogin(event)">
+                    <form id="classic-login" class="form-tabs auth-view active" onsubmit="handleClassicLogin(event)">
                         <div id="classic-login-error" class="alert alert-error" style="display: none;">
                             <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4v.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                             <span id="classic-login-error-text"></span>
+                        </div>
+                        <div id="classic-login-success" class="alert alert-success" style="display: none;">
+                            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
+                            <span id="classic-login-success-text"></span>
                         </div>
 
                         <div class="form-group">
@@ -503,7 +556,7 @@
                     </form>
 
                     <!-- CLASSIC REGISTER -->
-                    <form id="classic-register" class="form-tabs" onsubmit="handleClassicRegister(event)">
+                    <form id="classic-register" class="form-tabs auth-view" onsubmit="handleClassicRegister(event)">
                         <div id="classic-register-error" class="alert alert-error" style="display: none;">
                             <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4v.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                             <span id="classic-register-error-text"></span>
@@ -527,11 +580,13 @@
                         <div class="form-group password-match">
                             <div>
                                 <label for="register-password">Mot de passe</label>
-                                <input type="password" id="register-password" placeholder="Min. 8 caractères" required>
+                                <input type="password" id="register-password" placeholder="Min. 10 caractères" autocomplete="new-password" required>
+                                <div class="password-meter"><span id="register-password-meter"></span></div>
+                                <p id="register-password-hint" class="hint">Majuscule, minuscule et chiffre requis.</p>
                             </div>
                             <div>
                                 <label for="register-password-confirm">Confirmer</label>
-                                <input type="password" id="register-password-confirm" placeholder="Confirmer mot de passe" required>
+                                <input type="password" id="register-password-confirm" placeholder="Confirmer mot de passe" autocomplete="new-password" required>
                             </div>
                         </div>
 
@@ -542,17 +597,21 @@
                     </form>
 
                     <!-- ZERO KNOWLEDGE -->
-                    <div id="zk-tab" class="form-tabs">
+                    <div id="zk-tab" class="form-tabs auth-view">
                         <div class="tab-switcher" style="border-bottom: none; padding-bottom: 0; margin-bottom: 1.5rem;">
-                            <button class="tab-btn active" onclick="switchZKTab('zk-login')" style="border-radius: 0.5rem 0 0 0.5rem;">Login</button>
-                            <button class="tab-btn" onclick="switchZKTab('zk-register')" style="border-radius: 0 0.5rem 0.5rem 0;">Register</button>
+                            <button class="tab-btn active" data-zk-target="zk-login" onclick="switchZKTab('zk-login', this)" style="border-radius: 0.5rem 0 0 0.5rem;">Connexion</button>
+                            <button class="tab-btn" data-zk-target="zk-register" onclick="switchZKTab('zk-register', this)" style="border-radius: 0 0.5rem 0.5rem 0;">KYC</button>
                         </div>
 
                         <!-- ZK LOGIN -->
-                        <form id="zk-login" class="form-tabs active" onsubmit="handleZKLogin(event)">
+                        <form id="zk-login" class="form-tabs zk-view active" onsubmit="handleZKLogin(event)">
                             <div id="zk-login-error" class="alert alert-error" style="display: none;">
                                 <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4v.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                                 <span id="zk-login-error-text"></span>
+                            </div>
+                            <div id="zk-login-success" class="alert alert-success" style="display: none;">
+                                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
+                                <span id="zk-login-success-text"></span>
                             </div>
 
                             <div class="form-group">
@@ -572,7 +631,7 @@
                         </form>
 
                         <!-- ZK REGISTER -->
-                        <form id="zk-register" class="form-tabs" onsubmit="handleZKRegister(event)">
+                        <form id="zk-register" class="form-tabs zk-view" onsubmit="handleZKRegister(event)">
                             <div id="zk-register-error" class="alert alert-error" style="display: none;">
                                 <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4v.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                                 <span id="zk-register-error-text"></span>
@@ -585,16 +644,65 @@
 
                             <div class="form-group">
                                 <label for="zk-register-id">Identifiant Wallet ZK</label>
-                                <input type="text" id="zk-register-id" placeholder="Min. 8 caractères" required>
+                                <input type="text" id="zk-register-id" placeholder="ex: citoyen_alpha" autocomplete="username" required>
                             </div>
 
                             <div class="form-group">
                                 <label for="zk-register-password">Mot de passe ZK</label>
-                                <input type="password" id="zk-register-password" placeholder="Min. 8 caractères" required>
+                                <input type="password" id="zk-register-password" placeholder="Min. 10 caractères" autocomplete="new-password" required>
+                                <div class="password-meter"><span id="zk-password-meter"></span></div>
+                                <p id="zk-password-hint" class="hint">Ce mot de passe chiffre la clé privée et le coffre KYC.</p>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="zk-register-legal-name">Nom légal KYC</label>
+                                <input type="text" id="zk-register-legal-name" placeholder="Chiffré localement" autocomplete="name" required>
+                            </div>
+
+                            <div class="form-group password-match">
+                                <div>
+                                    <label for="zk-register-birth-date">Date de naissance</label>
+                                    <input type="date" id="zk-register-birth-date" required>
+                                </div>
+                                <div>
+                                    <label for="zk-register-country">Pays</label>
+                                    <select id="zk-register-country" required>
+                                        <option value="">Choisir</option>
+                                        <option value="FR">France</option>
+                                        <option value="BE">Belgique</option>
+                                        <option value="CH">Suisse</option>
+                                        <option value="CA">Canada</option>
+                                        <option value="US">États-Unis</option>
+                                        <option value="OTHER">Autre</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="form-group password-match">
+                                <div>
+                                    <label for="zk-register-document-type">Document</label>
+                                    <select id="zk-register-document-type" required>
+                                        <option value="">Choisir</option>
+                                        <option value="passport">Passeport</option>
+                                        <option value="id_card">Carte d'identité</option>
+                                        <option value="residence_permit">Titre de séjour</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="zk-register-document-ref">Référence</label>
+                                    <input type="text" id="zk-register-document-ref" placeholder="4+ caractères" autocomplete="off" required>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="consent-row" for="zk-register-consent">
+                                    <input type="checkbox" id="zk-register-consent" required>
+                                    <span>Je consens au chiffrement local de mon coffre KYC. Les champs KYC ne sont pas stockés en clair.</span>
+                                </label>
                             </div>
 
                             <button type="submit" class="btn btn-secondary">
-                                <span>Créer Wallet ZK</span>
+                                <span>Créer ZK KYC</span>
                                 <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" /></svg>
                             </button>
                         </form>
@@ -620,14 +728,14 @@
                     <div class="info-icon zk">
                         <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                     </div>
-                    <h3>Zero Knowledge</h3>
-                    <p>Authentification avancée sans révéler votre mot de passe. Utilise des preuves cryptographiques pour la sécurité maximale.</p>
+                    <h3>ZK KYC</h3>
+                    <p>Connexion par clé privée chiffrée et preuve locale. Le KYC garde les champs sensibles dans un coffre AES-GCM.</p>
                 </div>
 
                 <div style="text-align: center; font-size: 0.75rem; color: var(--text-muted); padding: 1rem; border-top: 1px solid var(--border-color); border-radius: 1rem;">
                     <svg style="width: 32px; height: 32px; margin-bottom: 0.5rem; opacity: 0.5;" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
                     <p style="margin-bottom: 0.5rem;"><strong>Sécurité Avancée</strong></p>
-                    <p>Tous les mots de passe sont chiffrés avec SHA-256 et stockés de manière sécurisée.</p>
+                    <p>Mots de passe hachés PBKDF2, clés privées chiffrées AES-GCM, sessions courtes côté navigateur.</p>
                 </div>
             </div>
         </div>
@@ -635,159 +743,198 @@
 
     <script src="auth.js"></script>
     <script>
-        // Attendre le chargement de authManager
-        let authManagerReady = false;
-        const waitForAuthManager = () => {
-            if (typeof authManager !== 'undefined') {
-                authManagerReady = true;
-            } else {
-                setTimeout(waitForAuthManager, 100);
-            }
-        };
-        waitForAuthManager();
+        function showAlert(id, message) {
+            const alert = document.getElementById(id);
+            const text = document.getElementById(`${id}-text`);
+            if (!alert || !text) return;
+            text.textContent = message;
+            alert.style.display = 'flex';
+        }
 
-        // Changer d'onglet
-        function switchTab(tabId) {
-            // Masquer tous les formulaires
-            document.querySelectorAll('.form-tabs').forEach(form => {
+        function hideAlert(id) {
+            const alert = document.getElementById(id);
+            if (alert) alert.style.display = 'none';
+        }
+
+        function setLoading(form, isLoading, label) {
+            const button = form.querySelector('button[type="submit"]');
+            if (!button) return;
+            button.disabled = isLoading;
+            const text = button.querySelector('span');
+            if (!button.dataset.label && text) button.dataset.label = text.textContent;
+            if (text) text.textContent = isLoading ? label : button.dataset.label;
+        }
+
+        function switchTab(tabId, trigger = null) {
+            document.querySelectorAll('.auth-view').forEach(form => {
                 form.classList.remove('active');
             });
-
-            // Réinitialiser les onglets
-            document.querySelectorAll('.tab-btn').forEach(btn => {
-                btn.classList.remove('active');
+            document.querySelectorAll('[data-tab-target]').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.tabTarget === tabId);
             });
 
-            // Afficher le formulaire sélectionné
             const selectedForm = document.getElementById(tabId);
-            if (selectedForm) {
-                selectedForm.classList.add('active');
-                event.target.classList.add('active');
+            if (selectedForm) selectedForm.classList.add('active');
+            if (trigger) trigger.classList.add('active');
+            if (tabId === 'zk-tab' && !document.querySelector('.zk-view.active')) {
+                switchZKTab('zk-login');
             }
         }
 
-        function switchZKTab(tabId) {
-            // Masquer les sous-formulaires ZK
-            document.getElementById('zk-login').classList.remove('active');
-            document.getElementById('zk-register').classList.remove('active');
-
-            // Réinitialiser les boutons ZK
-            event.target.parentElement.querySelectorAll('.tab-btn').forEach(btn => {
-                btn.classList.remove('active');
+        function switchZKTab(tabId, trigger = null) {
+            document.querySelectorAll('.zk-view').forEach(form => {
+                form.classList.remove('active');
+            });
+            document.querySelectorAll('[data-zk-target]').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.zkTarget === tabId);
             });
 
-            // Afficher le bon formulaire
-            document.getElementById(tabId).classList.add('active');
-            event.target.classList.add('active');
+            const selectedForm = document.getElementById(tabId);
+            if (selectedForm) selectedForm.classList.add('active');
+            if (trigger) trigger.classList.add('active');
         }
 
-        // CLASSIC LOGIN
+        function updateMeter(inputId, meterId, hintId) {
+            const input = document.getElementById(inputId);
+            const meter = document.getElementById(meterId);
+            const hint = document.getElementById(hintId);
+            if (!input || !meter || !hint || typeof authManager === 'undefined') return;
+
+            const result = authManager.evaluatePasswordStrength(input.value);
+            const percent = Math.min(100, result.score * 20);
+            meter.style.width = `${percent}%`;
+            meter.style.background = result.score >= 4 ? 'var(--accent-emerald)' : result.score >= 3 ? 'var(--accent-gold)' : 'var(--accent-coral)';
+            hint.textContent = `${result.label} - majuscule, minuscule, chiffre et 10 caracteres minimum.`;
+        }
+
+        async function authReady() {
+            if (typeof authManager === 'undefined') {
+                throw new Error('Gestionnaire auth indisponible');
+            }
+            await authManager.ready;
+        }
+
         async function handleClassicLogin(e) {
             e.preventDefault();
-            const errorDiv = document.getElementById('classic-login-error');
-            const errorText = document.getElementById('classic-login-error-text');
+            const form = e.target;
+            hideAlert('classic-login-error');
+            hideAlert('classic-login-success');
+            setLoading(form, true, 'Connexion...');
 
             try {
+                await authReady();
                 const usernameOrEmail = document.getElementById('classic-username').value;
                 const password = document.getElementById('classic-password').value;
-
                 const result = await authManager.loginClassic(usernameOrEmail, password);
 
-                errorDiv.style.display = 'none';
-                alert('Connexion réussie! Bienvenue ' + result.user.username);
-                window.location.href = 'index.html';
+                showAlert('classic-login-success', `Connexion reussie. Bienvenue ${result.user.username}.`);
+                setTimeout(() => {
+                    window.location.href = 'index.html';
+                }, 700);
             } catch (error) {
-                errorText.textContent = error.message;
-                errorDiv.style.display = 'flex';
+                showAlert('classic-login-error', error.message);
+            } finally {
+                setLoading(form, false);
             }
         }
 
-        // CLASSIC REGISTER
         async function handleClassicRegister(e) {
             e.preventDefault();
-            const errorDiv = document.getElementById('classic-register-error');
-            const errorText = document.getElementById('classic-register-error-text');
-            const successDiv = document.getElementById('classic-register-success');
-            const successText = document.getElementById('classic-register-success-text');
+            const form = e.target;
+            hideAlert('classic-register-error');
+            hideAlert('classic-register-success');
+            setLoading(form, true, 'Creation...');
 
             try {
+                await authReady();
                 const username = document.getElementById('register-username').value;
                 const email = document.getElementById('register-email').value;
                 const password = document.getElementById('register-password').value;
                 const confirmPassword = document.getElementById('register-password-confirm').value;
-
                 const user = await authManager.registerClassic(username, email, password, confirmPassword);
 
-                errorDiv.style.display = 'none';
-                successText.textContent = `Inscription réussie! Bienvenue ${user.username}. Vous pouvez maintenant vous connecter.`;
-                successDiv.style.display = 'flex';
-
-                // Réinitialiser le formulaire
-                e.target.reset();
-
-                // Revenir au login après 2 secondes
-                setTimeout(() => {
-                    switchTab('classic-login');
-                }, 2000);
+                showAlert('classic-register-success', `Compte cree pour ${user.username}. Vous pouvez vous connecter.`);
+                form.reset();
+                updateMeter('register-password', 'register-password-meter', 'register-password-hint');
+                setTimeout(() => switchTab('classic-login'), 1200);
             } catch (error) {
-                errorText.textContent = error.message;
-                errorDiv.style.display = 'flex';
-                successDiv.style.display = 'none';
+                showAlert('classic-register-error', error.message);
+            } finally {
+                setLoading(form, false);
             }
         }
 
-        // ZERO KNOWLEDGE LOGIN
         async function handleZKLogin(e) {
             e.preventDefault();
-            const errorDiv = document.getElementById('zk-login-error');
-            const errorText = document.getElementById('zk-login-error-text');
+            const form = e.target;
+            hideAlert('zk-login-error');
+            hideAlert('zk-login-success');
+            setLoading(form, true, 'Verification...');
 
             try {
+                await authReady();
                 const zkId = document.getElementById('zk-login-id').value;
                 const password = document.getElementById('zk-login-password').value;
-
                 const result = await authManager.loginZK(zkId, password);
+                const proofText = result.kycProof?.valid ? 'KYC valide, champs sensibles non reveles.' : 'Connexion OK, KYC incomplet.';
 
-                errorDiv.style.display = 'none';
-                alert('Authentification ZK réussie!');
-                window.location.href = 'index.html';
+                showAlert('zk-login-success', `${proofText} Session ouverte.`);
+                setTimeout(() => {
+                    window.location.href = 'index.html';
+                }, 900);
             } catch (error) {
-                errorText.textContent = error.message;
-                errorDiv.style.display = 'flex';
+                showAlert('zk-login-error', error.message);
+            } finally {
+                setLoading(form, false);
             }
         }
 
-        // ZERO KNOWLEDGE REGISTER
         async function handleZKRegister(e) {
             e.preventDefault();
-            const errorDiv = document.getElementById('zk-register-error');
-            const errorText = document.getElementById('zk-register-error-text');
-            const successDiv = document.getElementById('zk-register-success');
-            const successText = document.getElementById('zk-register-success-text');
+            const form = e.target;
+            hideAlert('zk-register-error');
+            hideAlert('zk-register-success');
+            setLoading(form, true, 'Chiffrement...');
 
             try {
+                await authReady();
                 const zkId = document.getElementById('zk-register-id').value;
                 const password = document.getElementById('zk-register-password').value;
+                const kycPayload = {
+                    legalName: document.getElementById('zk-register-legal-name').value,
+                    birthDate: document.getElementById('zk-register-birth-date').value,
+                    country: document.getElementById('zk-register-country').value,
+                    documentType: document.getElementById('zk-register-document-type').value,
+                    documentReference: document.getElementById('zk-register-document-ref').value,
+                    consent: document.getElementById('zk-register-consent').checked
+                };
+                const result = await authManager.registerZK(zkId, password, kycPayload);
+                const fingerprint = result.zkWallet.public_key_fingerprint.slice(0, 16);
 
-                const result = await authManager.registerZK(zkId, password);
-
-                errorDiv.style.display = 'none';
-                successText.textContent = `Wallet ZK créé avec succès! Vous pouvez maintenant vous connecter. Clé publique: ${result.zkWallet.public_key.substring(0, 50)}...`;
-                successDiv.style.display = 'flex';
-
-                // Réinitialiser le formulaire
-                e.target.reset();
-
-                setTimeout(() => {
-                    switchZKTab('zk-login');
-                }, 3000);
+                showAlert('zk-register-success', `ZK KYC cree. Empreinte publique ${fingerprint}. Vous pouvez vous connecter.`);
+                form.reset();
+                updateMeter('zk-register-password', 'zk-password-meter', 'zk-password-hint');
+                setTimeout(() => switchZKTab('zk-login'), 1400);
             } catch (error) {
-                errorText.textContent = error.message;
-                errorDiv.style.display = 'flex';
-                successDiv.style.display = 'none';
+                showAlert('zk-register-error', error.message);
+            } finally {
+                setLoading(form, false);
             }
         }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            ['input', 'change'].forEach(eventName => {
+                document.getElementById('register-password')?.addEventListener(eventName, () => {
+                    updateMeter('register-password', 'register-password-meter', 'register-password-hint');
+                });
+                document.getElementById('zk-register-password')?.addEventListener(eventName, () => {
+                    updateMeter('zk-register-password', 'zk-password-meter', 'zk-password-hint');
+                });
+            });
+            authReady().catch(error => showAlert('classic-login-error', error.message));
+        });
     </script>
+    <script src="auth-test.js"></script>
 </body>
 
 </html>

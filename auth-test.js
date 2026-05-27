@@ -1,326 +1,196 @@
 /**
- * Script de démonstration et test du système d'authentification
- * Ouvrir dans la console du navigateur (F12) sur auth.html
+ * LibraDemosChain auth smoke tests.
+ * Open auth.html, then run: await runAllTests()
  */
 
-console.log(`
-╔══════════════════════════════════════════════════════════════╗
-║   LibraDemosChain - Système d'Authentification v1.0          ║
-║   🔐 Demo Script & Testing                                   ║
-╚══════════════════════════════════════════════════════════════╝
-`);
-
-// Fonction helper pour les logs
 function logSection(title) {
-    console.log(`\n${'═'.repeat(60)}`);
-    console.log(`📌 ${title}`);
-    console.log('═'.repeat(60));
+    console.log(`\n${'='.repeat(68)}\n${title}\n${'='.repeat(68)}`);
 }
 
-function logSuccess(message) {
-    console.log(`✅ ${message}`);
+function logOk(message) {
+    console.log(`[OK] ${message}`);
 }
 
-function logError(message) {
-    console.error(`❌ ${message}`);
+function logFail(message) {
+    console.error(`[FAIL] ${message}`);
 }
 
 function logInfo(message) {
-    console.log(`ℹ️  ${message}`);
+    console.log(`[INFO] ${message}`);
 }
 
-// ============================================================
-// TEST 1: INSCRIPTION CLASSIQUE
-// ============================================================
+async function waitForAuth() {
+    if (typeof authManager === 'undefined') {
+        throw new Error('authManager introuvable. Ouvrez auth.html avant de lancer les tests.');
+    }
+    await authManager.ready;
+}
+
 async function testClassicRegister() {
-    logSection('TEST 1: Inscription Classique');
+    logSection('TEST 1 - Inscription classique');
+    await waitForAuth();
 
-    try {
-        const user = await authManager.registerClassic(
-            'test_user_' + Date.now(),
-            'test_' + Date.now() + '@example.com',
-            'TestPassword123',
-            'TestPassword123'
-        );
+    const stamp = Date.now();
+    const user = await authManager.registerClassic(
+        `test_user_${stamp}`,
+        `test_${stamp}@example.com`,
+        'StrongPass123!',
+        'StrongPass123!'
+    );
 
-        logSuccess(`Utilisateur créé: ${user.username}`);
-        logInfo(`ID: ${user.id}`);
-        logInfo(`Email: ${user.email}`);
-        logInfo(`Password Hash: ${user.password_hash.substring(0, 32)}...`);
-        logInfo(`Auth Method: ${user.auth_method}`);
-
-        return user;
-    } catch (error) {
-        logError(error.message);
-        return null;
-    }
+    logOk(`Utilisateur cree: ${user.username}`);
+    logInfo(`Methode: ${user.auth_method}`);
+    return user;
 }
 
-// ============================================================
-// TEST 2: CONNEXION CLASSIQUE
-// ============================================================
-async function testClassicLogin(username, password) {
-    logSection('TEST 2: Connexion Classique');
+async function testClassicLogin(username) {
+    logSection('TEST 2 - Connexion classique');
+    const result = await authManager.loginClassic(username, 'StrongPass123!');
 
-    try {
-        const result = await authManager.loginClassic(username, password);
-
-        logSuccess(`Connecté en tant que: ${result.user.username}`);
-        logInfo(`User ID: ${result.user.id}`);
-        logInfo(`Session Token: ${result.session.id.substring(0, 40)}...`);
-        logInfo(`Session Expiration: ${result.session.expires_at}`);
-
-        return result;
-    } catch (error) {
-        logError(error.message);
-        return null;
-    }
+    logOk(`Connecte: ${result.user.username}`);
+    logInfo(`Session expire: ${result.session.expires_at}`);
+    return result;
 }
 
-// ============================================================
-// TEST 3: VALIDATION DES CHAMPS
-// ============================================================
 async function testValidation() {
-    logSection('TEST 3: Validation des Champs');
+    logSection('TEST 3 - Validations');
 
-    const testCases = [{
+    const cases = [
+        {
             name: 'Username trop court',
-            fn: () => authManager.registerClassic('ab', 'test@test.com', 'pass1234', 'pass1234'),
-            shouldFail: true
+            fn: () => authManager.registerClassic('ab', 'valid@example.com', 'StrongPass123!', 'StrongPass123!')
         },
         {
             name: 'Email invalide',
-            fn: () => authManager.registerClassic('testuser', 'invalidemail', 'pass1234', 'pass1234'),
-            shouldFail: true
+            fn: () => authManager.registerClassic('valid_user', 'invalidemail', 'StrongPass123!', 'StrongPass123!')
         },
         {
-            name: 'Password trop court',
-            fn: () => authManager.registerClassic('testuser', 'test@test.com', 'short', 'short'),
-            shouldFail: true
+            name: 'Password faible',
+            fn: () => authManager.registerClassic('valid_user2', 'valid2@example.com', 'password', 'password')
         },
         {
-            name: 'Passwords non-correspondants',
-            fn: () => authManager.registerClassic('testuser', 'test@test.com', 'pass1234', 'different'),
-            shouldFail: true
+            name: 'Confirmation differente',
+            fn: () => authManager.registerClassic('valid_user3', 'valid3@example.com', 'StrongPass123!', 'OtherPass123!')
         }
     ];
 
-    for (const test of testCases) {
+    for (const testCase of cases) {
         try {
-            await test.fn();
-            if (test.shouldFail) {
-                logError(`${test.name}: Devrait échouer mais a réussi`);
-            } else {
-                logSuccess(test.name);
-            }
+            await testCase.fn();
+            logFail(`${testCase.name}: aurait du echouer`);
         } catch (error) {
-            if (test.shouldFail) {
-                logSuccess(`${test.name}: ${error.message}`);
-            } else {
-                logError(`${test.name}: ${error.message}`);
-            }
+            logOk(`${testCase.name}: ${error.message}`);
         }
     }
 }
 
-// ============================================================
-// TEST 4: SÉCURITÉ - CHIFFREMENT DES PASSWORDS
-// ============================================================
 async function testPasswordEncryption() {
-    logSection('TEST 4: Sécurité - Chiffrement des Passwords');
+    logSection('TEST 4 - Hash password PBKDF2');
 
-    const password = 'MySecurePassword123';
-
-    // Générer 2 hashs du même password - ils doivent être différents (salts différents)
+    const password = 'MySecurePassword123!';
     const hash1 = await authManager.hashPassword(password);
     const hash2 = await authManager.hashPassword(password);
 
-    logInfo(`Hash 1: ${hash1.substring(0, 40)}...`);
-    logInfo(`Hash 2: ${hash2.substring(0, 40)}...`);
+    if (hash1 !== hash2) logOk('Deux hashs du meme mot de passe sont differents grace au salt');
+    else logFail('Les salts ne varient pas');
 
-    if (hash1 !== hash2) {
-        logSuccess('Chaque hash utilise un salt différent ✓');
-    } else {
-        logError('Les salts ne sont pas différents');
-    }
+    if (await authManager.verifyPassword(password, hash1)) logOk('Verification du bon mot de passe');
+    else logFail('Le bon mot de passe est rejete');
 
-    // Vérifier que la même combinaison password+salt donne le même hash
-    const [hashValue, salt] = hash1.split(':');
-    const hash1_verify = await authManager.hashPassword(password, salt);
-
-    if (hash1 === hash1_verify) {
-        logSuccess('Vérification de password correcte ✓');
-    } else {
-        logError('Vérification de password échouée');
-    }
-
-    // Vérifier que un mauvais password est rejeté
-    const wrongPassword = 'WrongPassword';
-    const hash_wrong = await authManager.hashPassword(wrongPassword, salt);
-
-    if (hash1 !== hash_wrong) {
-        logSuccess('Mauvais password est rejeté ✓');
-    } else {
-        logError('Mauvais password a été accepté');
-    }
+    if (!(await authManager.verifyPassword('WrongPassword123!', hash1))) logOk('Mauvais mot de passe rejete');
+    else logFail('Mauvais mot de passe accepte');
 }
 
-// ============================================================
-// TEST 5: ZERO KNOWLEDGE - INSCRIPTION
-// ============================================================
 async function testZKRegister() {
-    logSection('TEST 5: Inscription Zero Knowledge');
+    logSection('TEST 5 - Creation ZK KYC');
 
-    try {
-        const zkId = 'zk_demo_' + Date.now();
-        const zkPassword = 'ZKPassword123';
-
-        const result = await authManager.registerZK(zkId, zkPassword);
-
-        logSuccess(`Wallet ZK créé: ${zkId}`);
-        logInfo(`User ID: ${result.user.id}`);
-        logInfo(`Public Key (JWK): ${result.zkWallet.public_key.substring(0, 50)}...`);
-        logInfo(`ZK Proof: ${result.zkWallet.zero_knowledge_proof.substring(0, 40)}...`);
-        logInfo(`Private Key (chiffré): ${result.zkWallet.private_key_encrypted.substring(0, 40)}...`);
-
-        return result;
-    } catch (error) {
-        logError(error.message);
-        return null;
-    }
-}
-
-// ============================================================
-// TEST 6: ZERO KNOWLEDGE - CONNEXION
-// ============================================================
-async function testZKLogin(zkId, zkPassword) {
-    logSection('TEST 6: Connexion Zero Knowledge');
-
-    try {
-        const result = await authManager.loginZK(zkId, zkPassword);
-
-        logSuccess(`Connecté au wallet ZK: ${zkId}`);
-        logInfo(`User ID: ${result.user.id}`);
-        logInfo(`Session Token: ${result.session.id.substring(0, 40)}...`);
-        logInfo(`ZK Proof Verified: ${result.zkWallet.zero_knowledge_proof.substring(0, 40)}...`);
-
-        return result;
-    } catch (error) {
-        logError(error.message);
-        return null;
-    }
-}
-
-// ============================================================
-// TEST 7: SESSIONS
-// ============================================================
-function testSessions() {
-    logSection('TEST 7: Gestion des Sessions');
-
-    const currentUser = authManager.getCurrentUser();
-    const token = localStorage.getItem('auth_token');
-
-    if (currentUser) {
-        logSuccess(`Utilisateur connecté: ${currentUser.username}`);
-        logInfo(`User ID: ${currentUser.id}`);
-        logInfo(`Token: ${token.substring(0, 40)}...`);
-    } else {
-        logInfo('Aucun utilisateur connecté');
-    }
-
-    logInfo(`Sessions actives: ${authManager.sessions.length}`);
-}
-
-// ============================================================
-// TEST 8: ÉTAT GLOBAL
-// ============================================================
-function testGlobalState() {
-    logSection('TEST 8: État Global du Système');
-
-    logInfo(`Total users: ${authManager.users.length}`);
-    logInfo(`Total ZK wallets: ${authManager.zkWallets.length}`);
-    logInfo(`Active sessions: ${authManager.sessions.length}`);
-
-    console.log('\n📊 Utilisateurs:');
-    authManager.users.forEach(user => {
-        console.log(`   - ${user.username} (${user.auth_method}) - ${user.created_at}`);
+    const stamp = Date.now();
+    const zkId = `zk_demo_${stamp}`;
+    const result = await authManager.registerZK(zkId, 'ZkStrongPass123!', {
+        legalName: 'Alice Demo',
+        birthDate: '1990-01-15',
+        country: 'FR',
+        documentType: 'id_card',
+        documentReference: `DOC-${stamp}`,
+        consent: true
     });
 
-    if (authManager.zkWallets.length > 0) {
-        console.log('\n🔐 Wallets ZK:');
-        authManager.zkWallets.forEach(wallet => {
-            console.log(`   - ${wallet.id} - ${wallet.created_at}`);
-        });
+    const storedWallet = authManager.zkWallets.find(wallet => wallet.id === result.zkWallet.id);
+    const vaultText = storedWallet.kyc.encrypted_vault;
+
+    logOk(`Wallet cree: ${result.zkWallet.zk_id}`);
+    logInfo(`Empreinte publique: ${result.zkWallet.public_key_fingerprint.slice(0, 24)}...`);
+    logInfo(`Commitment KYC: ${result.zkWallet.kyc_commitment.slice(0, 24)}...`);
+
+    if (!vaultText.includes('Alice Demo') && !vaultText.includes('DOC-')) {
+        logOk('Les champs KYC ne sont pas stockes en clair');
+    } else {
+        logFail('Le coffre KYC contient du clair');
+    }
+
+    return { zkId, result };
+}
+
+async function testZKLogin(zkId) {
+    logSection('TEST 6 - Connexion ZK et preuve KYC');
+
+    const result = await authManager.loginZK(zkId, 'ZkStrongPass123!');
+
+    if (result.kycProof.valid) logOk('Commitment KYC verifie apres dechiffrement local');
+    else logFail(`KYC non valide: ${result.kycProof.status}`);
+
+    logInfo(`Claims publics: ${JSON.stringify(result.kycProof.public_claims)}`);
+    return result;
+}
+
+function testSessions() {
+    logSection('TEST 7 - Sessions');
+
+    const currentUser = authManager.getCurrentUser();
+    const session = authManager.getCurrentSession();
+
+    if (currentUser && session) {
+        logOk(`Session active pour ${currentUser.username}`);
+        logInfo(`Expiration: ${session.expires_at}`);
+    } else {
+        logFail('Aucune session active');
     }
 }
 
-// ============================================================
-// RUNNER - Exécuter tous les tests
-// ============================================================
+function testGlobalState() {
+    logSection('TEST 8 - Etat global');
+    logInfo(`Users: ${authManager.users.length}`);
+    logInfo(`ZK wallets: ${authManager.zkWallets.length}`);
+    logInfo(`Sessions: ${authManager.sessions.length}`);
+}
+
 async function runAllTests() {
-    logSection('EXÉCUTION DE TOUS LES TESTS');
+    logSection('LANCEMENT DES TESTS AUTH');
+    await waitForAuth();
 
-    let testUserClassic;
-    let testUserZK;
-
-    // Test 1: Inscription classique
-    testUserClassic = await testClassicRegister();
-
-    // Test 2: Connexion classique
-    if (testUserClassic) {
-        await testClassicLogin(testUserClassic.username, 'TestPassword123');
-    }
-
-    // Test 3: Validation
+    const classicUser = await testClassicRegister();
+    await testClassicLogin(classicUser.username);
     await testValidation();
-
-    // Test 4: Encryption
     await testPasswordEncryption();
 
-    // Test 5: ZK Register
-    testUserZK = await testZKRegister();
+    const zk = await testZKRegister();
+    await testZKLogin(zk.zkId);
 
-    // Test 6: ZK Login
-    if (testUserZK) {
-        const zkId = testUserZK.user.username.replace('zk_', '');
-        await testZKLogin(zkId, 'ZKPassword123');
-    }
-
-    // Test 7: Sessions
     testSessions();
-
-    // Test 8: État global
     testGlobalState();
-
-    logSection('✅ TOUS LES TESTS TERMINÉS');
+    logSection('TESTS TERMINES');
 }
 
-// ============================================================
-// EXPORT DES TESTS
-// ============================================================
-console.log(`
-🧪 Tests disponibles:
-   • testClassicRegister()     - Créer un utilisateur classique
-   • testClassicLogin(u, p)    - Connexion classique
-   • testValidation()          - Tester les validations
-   • testPasswordEncryption()  - Tester le chiffrement
-   • testZKRegister()          - Créer un wallet ZK
-   • testZKLogin(id, p)        - Connexion ZK
-   • testSessions()            - Vérifier les sessions
-   • testGlobalState()         - État global
-   • runAllTests()             - Exécuter tous les tests
+Object.assign(globalThis, {
+    testClassicRegister,
+    testClassicLogin,
+    testValidation,
+    testPasswordEncryption,
+    testZKRegister,
+    testZKLogin,
+    testSessions,
+    testGlobalState,
+    runAllTests
+});
 
-📝 Exemple d'utilisation:
-   await runAllTests()
-   
-   ou
-   
-   const user = await testClassicRegister()
-   await testClassicLogin(user.username, 'TestPassword123')
-`);
-
-// Auto-run si démarrage depuis console
-if (typeof window !== 'undefined' && window.location.pathname.includes('auth')) {
-    // Ne pas exécuter automatiquement, laisser l'utilisateur choisir
-    console.log('\n💡 Tapez runAllTests() pour exécuter les tests');
-}
+console.log('Tests auth disponibles: await runAllTests()');
