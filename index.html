@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LibraDemosChain - Dashboard</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        /* VARIABLES THEME FUTURISTE ET SOBRE */
+        
+         :root {
+            --bg-color: #030712;
+            /* Très noir avec pointe de bleu */
+            --surface-100: rgba(255, 255, 255, 0.02);
+            --surface-200: rgba(255, 255, 255, 0.04);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --border-highlight: rgba(255, 255, 255, 0.15);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent-cyan: #4cc9f0;
+            --accent-gold: #ffd166;
+            --accent-emerald: #41e6a1;
+            --accent-coral: #ff7a59;
+            --accent-purple: #c8b6ff;
+            --transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        /* RESET & BASE */
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            line-height: 1.6;
+            overflow-x: hidden;
+            /* Background d'ambiance avec grille subtile */
+            background-image: radial-gradient(circle at 50% 0%, rgba(76, 201, 240, 0.08) 0%, transparent 50%), linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+            background-size: 100% 100%, 40px 40px, 40px 40px;
+            background-position: top center;
+            background-attachment: fixed;
+        }
+        
+        h1,
+        h2,
+        h3,
+        h4 {
+            font-family: 'Space Grotesk', sans-serif;
+            letter-spacing: -0.02em;
+        }
+        
+        a {
+            text-decoration: none;
+            color: inherit;
+        }
+        
+        button {
+            cursor: pointer;
+            border: none;
+            background: none;
+            font-family: inherit;
+        }
+        /* LAYOUT & UTILS */
+        
+        .container {
+            max-width: 1300px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+        
+        .grid {
+            display: grid;
+            gap: 1.5rem;
+        }
+        
+        .grid-2 {
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        }
+        
+        .grid-3 {
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+        }
+        
+        .grid-4 {
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        }
+        
+        .section-title {
+            font-size: 1.5rem;
+            margin-bottom: 2rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        
+        .section-title::before {
+            content: '';
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--section-accent, var(--accent-cyan));
+            box-shadow: 0 0 10px var(--section-accent, var(--accent-cyan));
+        }
+        /* COMPOSANTS : GLASS PANEL & CARDS */
+        
+        .glass-panel {
+            background: var(--surface-100);
+            border: 1px solid var(--border-color);
+            border-radius: 1.5rem;
+            padding: 2rem;
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .action-card {
+            background: var(--surface-100);
+            border: 1px solid var(--border-color);
+            border-radius: 1.25rem;
+            padding: 1.5rem;
+            transition: var(--transition);
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            cursor: pointer;
+        }
+        
+        .action-card:hover {
+            background: var(--surface-200);
+            border-color: var(--card-color);
+            transform: translateY(-4px);
+            box-shadow: 0 10px 40px -10px rgba(0, 0, 0, 0.5), inset 0 0 20px -15px var(--card-color);
+        }
+        
+        .card-icon-wrapper {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            margin-bottom: 1.5rem;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.05), transparent);
+        }
+        
+        .action-card h3 {
+            font-size: 1.25rem;
+            margin-bottom: 0.5rem;
+            color: #fff;
+        }
+        
+        .action-card p {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            flex-grow: 1;
+        }
+        
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            border: 1px solid var(--border-color);
+            background: var(--surface-200);
+        }
+        /* HERO SECTION */
+        
+        .hero {
+            position: relative;
+            padding: 6rem 2rem;
+            border-radius: 2rem;
+            background: radial-gradient(circle at 70% 30%, rgba(65, 230, 161, 0.05), transparent 60%), linear-gradient(180deg, var(--surface-100), transparent);
+            border: 1px solid var(--border-color);
+            margin-bottom: 4rem;
+            text-align: left;
+        }
+        
+        .hero h1 {
+            font-size: clamp(3rem, 5vw, 4.5rem);
+            font-weight: 700;
+            line-height: 1.1;
+            margin-bottom: 1.5rem;
+            background: linear-gradient(to right, #fff, var(--text-muted));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .hero p {
+            font-size: 1.25rem;
+            color: var(--text-muted);
+            max-width: 800px;
+            margin-bottom: 2rem;
+        }
+        
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1.5rem;
+            border-radius: 12px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            transition: var(--transition);
+            cursor: pointer;
+        }
+        
+        .btn-primary {
+            background: var(--text-main);
+            color: var(--bg-color);
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.2);
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 30px rgba(255, 255, 255, 0.4);
+        }
+        
+        .btn-secondary {
+            background: var(--surface-200);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+        }
+        
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: var(--border-highlight);
+        }
+        /* IMMERSIVE QUEST SECTION */
+        
+        .quest-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4rem;
+            margin-bottom: 5rem;
+            align-items: center;
+        }
+        
+        @media (max-width: 900px) {
+            .quest-section {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .quest-visual {
+            position: relative;
+            height: 400px;
+            border-radius: 1.5rem;
+            border: 1px solid var(--border-highlight);
+            background: radial-gradient(circle at center, rgba(255, 255, 255, 0.05), transparent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition);
+            box-shadow: inset 0 0 50px rgba(0, 0, 0, 0.8), 0 20px 40px rgba(0, 0, 0, 0.5);
+        }
+        
+        .quest-icon-lg {
+            width: 80px;
+            height: 80px;
+            color: var(--quest-color);
+            filter: drop-shadow(0 0 20px var(--quest-color));
+            transition: var(--transition);
+        }
+        
+        .quest-nav {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+        
+        .quest-step-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 1px solid var(--border-color);
+            background: var(--surface-100);
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            transition: var(--transition);
+        }
+        
+        .quest-step-btn.active {
+            background: var(--quest-color);
+            border-color: var(--quest-color);
+            color: var(--bg-color);
+            box-shadow: 0 0 15px var(--quest-color);
+        }
+        
+        .quest-content h2 {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+            color: #fff;
+        }
+        
+        .quest-content p {
+            color: var(--text-muted);
+            margin-bottom: 2rem;
+            font-size: 1.1rem;
+        }
+        
+        .quest-facts {
+            display: grid;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        
+        .quest-fact {
+            background: var(--surface-100);
+            border: 1px solid var(--border-color);
+            padding: 1rem;
+            border-radius: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .quest-fact span {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            letter-spacing: 0.1em;
+        }
+        
+        .quest-fact strong {
+            font-size: 0.875rem;
+            color: var(--quest-color);
+        }
+        /* ANIMATIONS CSS (Remplacement de Framer Motion) */
+        
+        .fade-up {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity 0.8s ease-out, transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        
+        .fade-up.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        /* Délais en cascade pour la grille */
+        
+        .stagger-1 {
+            transition-delay: 0.1s;
+        }
+        
+        .stagger-2 {
+            transition-delay: 0.2s;
+        }
+        
+        .stagger-3 {
+            transition-delay: 0.3s;
+        }
+        
+        .stagger-4 {
+            transition-delay: 0.4s;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+
+        <header class="hero fade-up visible">
+            <div style="display: flex; gap: 1rem; margin-bottom: 2rem;">
+                <span class="badge" style="color: var(--accent-gold); border-color: rgba(255,209,102,0.3); background: rgba(255,209,102,0.1);">
+                    <i data-lucide="sun" style="width: 14px; height: 14px;"></i> Protocole d'espoir
+                </span>
+                <span class="badge">
+                    <span style="width: 8px; height: 8px; background: var(--accent-emerald); border-radius: 50%; box-shadow: 0 0 8px var(--accent-emerald);"></span> Runtime 8/8
+                </span>
+            </div>
+
+            <h1>LibraDemosChain</h1>
+            <p>Le peuple libre apprend, vérifie, débat, vote et finance son évolution. Une aventure civique où la liberté rencontre la preuve, où le pouvoir reste contrôlable.</p>
+
+            <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+                <a href="auth.html" class="btn btn-primary">
+                    🔐 S'authentifier <i data-lucide="lock" style="width: 16px;"></i>
+                </a>
+                <a href="#" class="btn btn-secondary">Entrer dans l'Assemblée <i data-lucide="arrow-right" style="width: 16px;"></i></a>
+                <a href="#" class="btn btn-secondary">Commencer la quête</a>
+                <a href="#" class="btn btn-secondary">Voir les preuves</a>
+            </div>
+        </header>
+
+        <section style="margin-bottom: 6rem;" class="fade-up">
+            <h2 class="section-title" style="--section-accent: var(--accent-gold);">Entrer dans le protocole</h2>
+            <div class="quest-section" id="quest-container">
+            </div>
+        </section>
+
+        <section style="margin-bottom: 6rem;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 2rem;">
+                <h2 class="section-title" style="--section-accent: var(--accent-gold); margin-bottom: 0;">Boussole d'évolution</h2>
+                <a href="#" class="btn btn-secondary" style="padding: 0.5rem 1rem;">Voir la carte</a>
+            </div>
+            <div class="grid grid-3" id="values-grid">
+            </div>
+        </section>
+
+        <section style="margin-bottom: 6rem;">
+            <h2 class="section-title" style="--section-accent: var(--accent-emerald);">Modules phares</h2>
+            <div class="grid grid-4" id="modules-grid">
+            </div>
+        </section>
+
+        <section class="grid" style="grid-template-columns: 1fr 1fr; gap: 2rem; margin-bottom: 6rem;">
+            <div class="glass-panel fade-up">
+                <h2 class="section-title" style="--section-accent: var(--accent-cyan);">Contrôle runtime</h2>
+                <div class="grid grid-3" style="margin-top: 2rem;">
+                    <div>
+                        <span style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Blocs Ledger</span>
+                        <div style="font-size: 2rem; font-family: 'Space Grotesk'; color: var(--accent-cyan); font-weight: 700;">14,208</div>
+                    </div>
+                    <div>
+                        <span style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">DAOs Actives</span>
+                        <div style="font-size: 2rem; font-family: 'Space Grotesk'; color: var(--accent-gold); font-weight: 700;">32</div>
+                    </div>
+                    <div>
+                        <span style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Transactions</span>
+                        <div style="font-size: 2rem; font-family: 'Space Grotesk'; color: var(--accent-emerald); font-weight: 700;">8,992</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass-panel fade-up stagger-1" style="border-color: rgba(255, 122, 89, 0.3);">
+                <h2 class="section-title" style="--section-accent: var(--accent-coral);">NEOMA & Justice civique</h2>
+                <div style="margin-top: 1.5rem; display: flex; flex-direction: column; gap: 1rem;">
+                    <div style="background: rgba(255,255,255,0.03); padding: 1rem; border-radius: 12px; border: 1px solid var(--border-color);">
+                        <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem;">
+                            <i data-lucide="bot" style="color: var(--accent-emerald); width: 20px;"></i>
+                            <strong style="font-size: 0.875rem;">IA assistive seulement</strong>
+                        </div>
+                        <p style="font-size: 0.8rem; color: var(--text-muted);">NEOMA analyse, synthétise et signale. Elle ne remplace pas le jury ou les recours humains.</p>
+                    </div>
+                    <div style="background: rgba(255,255,255,0.03); padding: 1rem; border-radius: 12px; border: 1px solid var(--border-color);">
+                        <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem;">
+                            <i data-lucide="scale" style="color: var(--accent-cyan); width: 20px;"></i>
+                            <strong style="font-size: 0.875rem;">Contradictoire visible</strong>
+                        </div>
+                        <p style="font-size: 0.8rem; color: var(--text-muted);">Les modules à risque conservent réponse, contestation et statut de preuve séparé.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <script>
+        // --- DONNÉES (Équivalent de votre code React) ---
+
+        const citizenJourneySteps = [{
+            label: "Entrer",
+            title: "Une personne rejoint sans perdre sa souveraineté",
+            description: "LibraID ouvre une session citoyenne de démonstration, sépare identité et action publique.",
+            outcome: "Pouvoir limité",
+            limit: "PoP externe non prouvé",
+            icon: "fingerprint",
+            color: "#ff8fab"
+        }, {
+            label: "Comprendre",
+            title: "Le protocole demande de comprendre avant d'agir",
+            description: "Academy transforme le sujet civique en parcours simple : contexte, limites et pédagogie.",
+            outcome: "Choix éclairé",
+            limit: "Pédagogie utile si testée",
+            icon: "graduation-cap",
+            color: "#ffe082"
+        }, {
+            label: "Vérifier",
+            title: "Les faits passent par la source et le contradictoire",
+            description: "Public Integrity relie preuves, licences et droit de réponse pour éviter le verdict automatique.",
+            outcome: "Information contestable",
+            limit: "Aucun score personnel",
+            icon: "search",
+            color: "#ff8f5a"
+        }, {
+            label: "Auditer",
+            title: "Chaque action critique laisse une preuve vérifiable",
+            description: "La Chain produit événements, receipts et replay déterministe pour une confiance absolue.",
+            outcome: "Trace publique",
+            limit: "Pas d'ancrage externe prod",
+            icon: "database-zap",
+            color: "#7aa2ff"
+        }];
+
+        const northStarValues = [{
+            title: "Comprendre avant d'agir",
+            desc: "Connaissance, mémoire et pédagogie pour la lucidité.",
+            icon: "book-open-check",
+            color: "#ffe082"
+        }, {
+            title: "Contrôler le pouvoir",
+            desc: "Décision collective et audit pour rendre l'autorité responsable.",
+            icon: "crown",
+            color: "#9bb5ff"
+        }, {
+            title: "Financer les communs",
+            desc: "Économie de protocole et récompenses civiques.",
+            icon: "hand-coins",
+            color: "#ffc857"
+        }, {
+            title: "Chercher la vérité",
+            desc: "Sources, contradictoire et garde-fous contre la foule.",
+            icon: "heart-handshake",
+            color: "#5ff0b6"
+        }, {
+            title: "Explorer un protocole",
+            desc: "Cartes, graphes et preuves relient la quête à l'infrastructure.",
+            icon: "compass",
+            color: "#5ad7ff"
+        }, {
+            title: "Évoluer sous contrôle",
+            desc: "NEOMA assiste, le citoyen tranche, le protocole garde trace.",
+            icon: "brain-circuit",
+            color: "#ff9fba"
+        }];
+
+        const flagshipModules = [{
+            title: "Libra ID",
+            label: "Identité",
+            desc: "Signatures citoyennes et architecture PoP fail-closed.",
+            icon: "fingerprint",
+            color: "#ff8fab"
+        }, {
+            title: "NEOMA",
+            label: "IA Assistive",
+            desc: "Analyse des contenus sans devenir arbitre absolu du vrai.",
+            icon: "bot",
+            color: "#41e6a1"
+        }, {
+            title: "Rewards Engine",
+            label: "Incitations",
+            desc: "Claims civiques, gels et recheck personhood.",
+            icon: "wallet",
+            color: "#ffb703"
+        }, {
+            title: "Explorer",
+            label: "Audit",
+            desc: "Événements critiques et état du protocole consultables.",
+            icon: "network",
+            color: "#7aa2ff"
+        }];
+
+        // --- LOGIQUE DE RENDU ---
+
+        // 1. Rendu des valeurs de la boussole
+        document.getElementById('values-grid').innerHTML = northStarValues.map((v, i) => `
+      <div class="action-card fade-up stagger-${i%4}" style="--card-color: ${v.color}">
+        <div class="card-icon-wrapper" style="color: ${v.color}; border-color: ${v.color}40;">
+          <i data-lucide="${v.icon}"></i>
+        </div>
+        <h3>${v.title}</h3>
+        <p>${v.desc}</p>
+      </div>
+    `).join('');
+
+        // 2. Rendu des modules phares
+        document.getElementById('modules-grid').innerHTML = flagshipModules.map((m, i) => `
+      <div class="action-card fade-up stagger-${i%4}" style="--card-color: ${m.color}">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+          <div class="card-icon-wrapper" style="color: ${m.color}; border-color: ${m.color}40;">
+            <i data-lucide="${m.icon}"></i>
+          </div>
+          <span class="badge">${m.label}</span>
+        </div>
+        <h3>${m.title}</h3>
+        <p>${m.desc}</p>
+        <div style="margin-top: 1rem; font-size: 0.75rem; font-weight: 600; color: ${m.color}; display: flex; align-items: center; gap: 0.5rem;">
+          Ouvrir <i data-lucide="arrow-right" style="width: 14px;"></i>
+        </div>
+      </div>
+    `).join('');
+
+        // 3. Logique interactive de la quête
+        let activeStoryIndex = 0;
+
+        function renderQuest() {
+            const step = citizenJourneySteps[activeStoryIndex];
+            const container = document.getElementById('quest-container');
+
+            const navHtml = citizenJourneySteps.map((s, i) => `
+        <button class="quest-step-btn ${i === activeStoryIndex ? 'active' : ''}" 
+                style="--quest-color: ${s.color}" 
+                onclick="changeQuest(${i})">
+          ${i + 1}
+        </button>
+      `).join('');
+
+            container.innerHTML = `
+        <div class="quest-visual" style="--quest-color: ${step.color}; border-color: ${step.color}40;">
+          <i data-lucide="${step.icon}" class="quest-icon-lg"></i>
+        </div>
+        <div class="quest-content">
+          <div class="quest-nav">${navHtml}</div>
+          <span style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.2em; color: var(--text-muted);">
+            Niveau 0${activeStoryIndex + 1} · ${step.label}
+          </span>
+          <h2 style="margin-top: 0.5rem;">${step.title}</h2>
+          <p>${step.description}</p>
+          <div class="quest-facts">
+            <div class="quest-fact">
+              <span>Déblocage</span>
+              <strong style="color: ${step.color}">${step.outcome}</strong>
+            </div>
+            <div class="quest-fact">
+              <span>Limite</span>
+              <strong style="color: var(--accent-coral)">${step.limit}</strong>
+            </div>
+          </div>
+          <button class="btn btn-secondary">Explorer ce niveau <i data-lucide="arrow-right" style="width: 16px;"></i></button>
+        </div>
+      `;
+            // Ré-initialiser les icônes après le rendu
+            lucide.createIcons();
+        }
+
+        window.changeQuest = function(index) {
+            activeStoryIndex = index;
+            renderQuest();
+        };
+
+        // --- INITIALISATION ---
+
+        // Initialiser les rendus dynamiques
+        renderQuest();
+        lucide.createIcons(); // Active les icônes sur tout le document
+
+        // Remplacement de Framer Motion par Intersection Observer pour le scroll reveal
+        const observerOptions = {
+            root: null,
+            rootMargin: '0px',
+            threshold: 0.1
+        };
+
+        const observer = new IntersectionObserver((entries, observer) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                    observer.unobserve(entry.target); // Joue l'animation une seule fois
+                }
+            });
+        }, observerOptions);
+
+        document.querySelectorAll('.fade-up').forEach(el => {
+            observer.observe(el);
+        });
+    </script>
+</body>
+
+</html>

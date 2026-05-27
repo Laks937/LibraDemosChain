@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LibraDemosChain - Authentification</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        /* VARIABLES THEME FUTURISTE ET SOBRE */
+        
+         :root {
+            --bg-color: #030712;
+            --surface-100: rgba(255, 255, 255, 0.02);
+            --surface-200: rgba(255, 255, 255, 0.04);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --border-highlight: rgba(255, 255, 255, 0.15);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent-cyan: #4cc9f0;
+            --accent-gold: #ffd166;
+            --accent-emerald: #41e6a1;
+            --accent-coral: #ff7a59;
+            --accent-purple: #c8b6ff;
+            --transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        /* RESET & BASE */
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            line-height: 1.6;
+            overflow-x: hidden;
+            background-image: radial-gradient(circle at 50% 0%, rgba(76, 201, 240, 0.08) 0%, transparent 50%), linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+            background-size: 100% 100%, 40px 40px, 40px 40px;
+            background-position: top center;
+            background-attachment: fixed;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        h1,
+        h2,
+        h3,
+        h4 {
+            font-family: 'Space Grotesk', sans-serif;
+            letter-spacing: -0.02em;
+        }
+        
+        a {
+            text-decoration: none;
+            color: var(--accent-cyan);
+            transition: var(--transition);
+        }
+        
+        a:hover {
+            color: var(--accent-gold);
+        }
+        
+        button {
+            cursor: pointer;
+            border: none;
+            background: none;
+            font-family: inherit;
+        }
+        /* LAYOUT */
+        
+        .auth-container {
+            width: 100%;
+            max-width: 900px;
+            padding: 2rem;
+        }
+        
+        .auth-wrapper {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            align-items: stretch;
+        }
+        
+        .auth-header {
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+        
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--accent-cyan);
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+        
+        .logo svg {
+            width: 24px;
+            height: 24px;
+        }
+        /* GLASS PANEL */
+        
+        .glass-panel {
+            background: var(--surface-100);
+            border: 1px solid var(--border-color);
+            border-radius: 1.5rem;
+            padding: 2rem;
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            transition: var(--transition);
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .glass-panel:hover {
+            border-color: var(--border-highlight);
+            background: var(--surface-200);
+        }
+        /* TABS */
+        
+        .tab-switcher {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 1rem;
+        }
+        
+        .tab-btn {
+            flex: 1;
+            padding: 0.75rem 1rem;
+            border-radius: 0.75rem;
+            font-weight: 600;
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            background: transparent;
+            border: 1px solid transparent;
+            transition: var(--transition);
+        }
+        
+        .tab-btn.active {
+            color: var(--text-main);
+            border: 1px solid var(--border-highlight);
+            background: var(--surface-200);
+        }
+        
+        .tab-btn:hover:not(.active) {
+            color: var(--accent-cyan);
+        }
+        /* FORM */
+        
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+        
+        label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-main);
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        
+        .form-group.password-match {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+        
+        .form-group.password-match>div {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        input {
+            width: 100%;
+            padding: 0.875rem 1rem;
+            border-radius: 0.75rem;
+            border: 1px solid var(--border-color);
+            background: rgba(255, 255, 255, 0.02);
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            transition: var(--transition);
+            font-size: 0.95rem;
+        }
+        
+        input:focus {
+            outline: none;
+            border-color: var(--accent-cyan);
+            background: rgba(76, 201, 240, 0.05);
+            box-shadow: 0 0 10px rgba(76, 201, 240, 0.1);
+        }
+        
+        input::placeholder {
+            color: var(--text-muted);
+        }
+        /* BUTTON */
+        
+        .btn {
+            width: 100%;
+            padding: 1rem;
+            border-radius: 0.875rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-size: 0.875rem;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-cyan), var(--accent-emerald));
+            color: #000;
+            border: 1px solid transparent;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(76, 201, 240, 0.3);
+        }
+        
+        .btn-secondary {
+            background: transparent;
+            border: 2px solid var(--accent-purple);
+            color: var(--accent-purple);
+        }
+        
+        .btn-secondary:hover {
+            background: rgba(200, 182, 255, 0.1);
+            transform: translateY(-2px);
+        }
+        
+        .btn svg {
+            width: 18px;
+            height: 18px;
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        /* DIVIDER */
+        
+        .divider {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin: 2rem 0;
+            color: var(--text-muted);
+            font-size: 0.875rem;
+        }
+        
+        .divider::before,
+        .divider::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--border-color);
+        }
+        /* SOCIAL AUTH */
+        
+        .social-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        
+        .social-btn {
+            padding: 0.875rem;
+            border-radius: 0.75rem;
+            border: 1px solid var(--border-color);
+            background: var(--surface-100);
+            color: var(--text-main);
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            font-weight: 600;
+            font-size: 0.75rem;
+        }
+        
+        .social-btn:hover {
+            background: var(--surface-200);
+            border-color: var(--border-highlight);
+            transform: translateY(-2px);
+        }
+        
+        .social-btn svg {
+            width: 16px;
+            height: 16px;
+        }
+        /* FOOTER */
+        
+        .form-footer {
+            text-align: center;
+            margin-top: 1.5rem;
+            font-size: 0.875rem;
+            color: var(--text-muted);
+        }
+        
+        .form-footer a {
+            color: var(--accent-cyan);
+        }
+        /* INFO SECTION */
+        
+        .auth-info {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 2rem;
+        }
+        
+        .info-card {
+            background: var(--surface-100);
+            border: 1px solid var(--border-color);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            transition: var(--transition);
+        }
+        
+        .info-card:hover {
+            background: var(--surface-200);
+            border-color: var(--accent-cyan);
+            transform: translateX(4px);
+        }
+        
+        .info-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1rem;
+            background: rgba(76, 201, 240, 0.1);
+        }
+        
+        .info-icon.zk {
+            background: rgba(200, 182, 255, 0.1);
+            color: var(--accent-purple);
+        }
+        
+        .info-icon.classic {
+            background: rgba(65, 230, 161, 0.1);
+            color: var(--accent-emerald);
+        }
+        
+        .info-icon svg {
+            width: 20px;
+            height: 20px;
+        }
+        
+        .info-card h3 {
+            font-size: 1.1rem;
+            margin-bottom: 0.5rem;
+            color: #fff;
+        }
+        
+        .info-card p {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+        }
+        /* MESSAGES */
+        
+        .alert {
+            padding: 1rem;
+            border-radius: 0.75rem;
+            margin-bottom: 1rem;
+            font-size: 0.875rem;
+            border: 1px solid;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        
+        .alert-error {
+            background: rgba(255, 122, 89, 0.1);
+            border-color: var(--accent-coral);
+            color: var(--accent-coral);
+        }
+        
+        .alert-success {
+            background: rgba(65, 230, 161, 0.1);
+            border-color: var(--accent-emerald);
+            color: var(--accent-emerald);
+        }
+        
+        .alert svg {
+            width: 18px;
+            height: 18px;
+            flex-shrink: 0;
+        }
+        /* RESPONSIVE */
+        
+        @media (max-width: 768px) {
+            .auth-wrapper {
+                grid-template-columns: 1fr;
+            }
+            .auth-info {
+                display: none;
+            }
+            .tab-switcher {
+                flex-direction: column;
+            }
+        }
+        /* LOADER */
+        
+        .spinner {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+        
+        .form-tabs {
+            display: none;
+        }
+        
+        .form-tabs.active {
+            display: block;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="auth-container">
+        <div class="auth-wrapper">
+            <!-- FORMULAIRES -->
+            <div>
+                <div class="auth-header">
+                    <div class="logo">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z" />
+                            <path d="M12 6v6l4 2" />
+                        </svg> LibraDemosChain
+                    </div>
+                    <p style="color: var(--text-muted); margin-top: 0.5rem;">Authentification Sécurisée</p>
+                </div>
+
+                <div class="glass-panel">
+                    <div class="tab-switcher">
+                        <button class="tab-btn active" onclick="switchTab('classic-login')">Connexion</button>
+                        <button class="tab-btn" onclick="switchTab('classic-register')">Inscription</button>
+                        <button class="tab-btn" onclick="switchTab('zk-tab')">Zero Knowledge</button>
+                    </div>
+
+                    <!-- CLASSIC LOGIN -->
+                    <form id="classic-login" class="form-tabs active" onsubmit="handleClassicLogin(event)">
+                        <div id="classic-login-error" class="alert alert-error" style="display: none;">
+                            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4v.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                            <span id="classic-login-error-text"></span>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="classic-username">Utilisateur ou Email</label>
+                            <input type="text" id="classic-username" placeholder="username ou email@example.com" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="classic-password">Mot de passe</label>
+                            <input type="password" id="classic-password" placeholder="••••••••" required>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary">
+                            <span>Se connecter</span>
+                            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
+                        </button>
+                    </form>
+
+                    <!-- CLASSIC REGISTER -->
+                    <form id="classic-register" class="form-tabs" onsubmit="handleClassicRegister(event)">
+                        <div id="classic-register-error" class="alert alert-error" style="display: none;">
+                            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4v.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                            <span id="classic-register-error-text"></span>
+                        </div>
+
+                        <div id="classic-register-success" class="alert alert-success" style="display: none;">
+                            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
+                            <span id="classic-register-success-text"></span>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="register-username">Nom d'utilisateur</label>
+                            <input type="text" id="register-username" placeholder="Min. 3 caractères" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="register-email">Email</label>
+                            <input type="email" id="register-email" placeholder="votre@email.com" required>
+                        </div>
+
+                        <div class="form-group password-match">
+                            <div>
+                                <label for="register-password">Mot de passe</label>
+                                <input type="password" id="register-password" placeholder="Min. 8 caractères" required>
+                            </div>
+                            <div>
+                                <label for="register-password-confirm">Confirmer</label>
+                                <input type="password" id="register-password-confirm" placeholder="Confirmer mot de passe" required>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary">
+                            <span>S'inscrire</span>
+                            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" /></svg>
+                        </button>
+                    </form>
+
+                    <!-- ZERO KNOWLEDGE -->
+                    <div id="zk-tab" class="form-tabs">
+                        <div class="tab-switcher" style="border-bottom: none; padding-bottom: 0; margin-bottom: 1.5rem;">
+                            <button class="tab-btn active" onclick="switchZKTab('zk-login')" style="border-radius: 0.5rem 0 0 0.5rem;">Login</button>
+                            <button class="tab-btn" onclick="switchZKTab('zk-register')" style="border-radius: 0 0.5rem 0.5rem 0;">Register</button>
+                        </div>
+
+                        <!-- ZK LOGIN -->
+                        <form id="zk-login" class="form-tabs active" onsubmit="handleZKLogin(event)">
+                            <div id="zk-login-error" class="alert alert-error" style="display: none;">
+                                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4v.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                <span id="zk-login-error-text"></span>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="zk-login-id">Identifiant Wallet ZK</label>
+                                <input type="text" id="zk-login-id" placeholder="Votre identifiant ZK" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="zk-login-password">Mot de passe ZK</label>
+                                <input type="password" id="zk-login-password" placeholder="••••••••" required>
+                            </div>
+
+                            <button type="submit" class="btn btn-secondary">
+                                <span>Connexion ZK</span>
+                                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
+                            </button>
+                        </form>
+
+                        <!-- ZK REGISTER -->
+                        <form id="zk-register" class="form-tabs" onsubmit="handleZKRegister(event)">
+                            <div id="zk-register-error" class="alert alert-error" style="display: none;">
+                                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4v.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                <span id="zk-register-error-text"></span>
+                            </div>
+
+                            <div id="zk-register-success" class="alert alert-success" style="display: none;">
+                                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
+                                <span id="zk-register-success-text"></span>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="zk-register-id">Identifiant Wallet ZK</label>
+                                <input type="text" id="zk-register-id" placeholder="Min. 8 caractères" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="zk-register-password">Mot de passe ZK</label>
+                                <input type="password" id="zk-register-password" placeholder="Min. 8 caractères" required>
+                            </div>
+
+                            <button type="submit" class="btn btn-secondary">
+                                <span>Créer Wallet ZK</span>
+                                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" /></svg>
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="form-footer">
+                        <a href="index.html">← Retour au tableau de bord</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- INFORMATION -->
+            <div class="auth-info">
+                <div class="info-card">
+                    <div class="info-icon classic">
+                        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                    </div>
+                    <h3>Authentification Classique</h3>
+                    <p>Inscrivez-vous avec votre nom d'utilisateur, email et mot de passe sécurisé. Idéal pour un accès rapide et facile.</p>
+                </div>
+
+                <div class="info-card">
+                    <div class="info-icon zk">
+                        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                    </div>
+                    <h3>Zero Knowledge</h3>
+                    <p>Authentification avancée sans révéler votre mot de passe. Utilise des preuves cryptographiques pour la sécurité maximale.</p>
+                </div>
+
+                <div style="text-align: center; font-size: 0.75rem; color: var(--text-muted); padding: 1rem; border-top: 1px solid var(--border-color); border-radius: 1rem;">
+                    <svg style="width: 32px; height: 32px; margin-bottom: 0.5rem; opacity: 0.5;" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
+                    <p style="margin-bottom: 0.5rem;"><strong>Sécurité Avancée</strong></p>
+                    <p>Tous les mots de passe sont chiffrés avec SHA-256 et stockés de manière sécurisée.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="auth.js"></script>
+    <script>
+        // Attendre le chargement de authManager
+        let authManagerReady = false;
+        const waitForAuthManager = () => {
+            if (typeof authManager !== 'undefined') {
+                authManagerReady = true;
+            } else {
+                setTimeout(waitForAuthManager, 100);
+            }
+        };
+        waitForAuthManager();
+
+        // Changer d'onglet
+        function switchTab(tabId) {
+            // Masquer tous les formulaires
+            document.querySelectorAll('.form-tabs').forEach(form => {
+                form.classList.remove('active');
+            });
+
+            // Réinitialiser les onglets
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+
+            // Afficher le formulaire sélectionné
+            const selectedForm = document.getElementById(tabId);
+            if (selectedForm) {
+                selectedForm.classList.add('active');
+                event.target.classList.add('active');
+            }
+        }
+
+        function switchZKTab(tabId) {
+            // Masquer les sous-formulaires ZK
+            document.getElementById('zk-login').classList.remove('active');
+            document.getElementById('zk-register').classList.remove('active');
+
+            // Réinitialiser les boutons ZK
+            event.target.parentElement.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+
+            // Afficher le bon formulaire
+            document.getElementById(tabId).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        // CLASSIC LOGIN
+        async function handleClassicLogin(e) {
+            e.preventDefault();
+            const errorDiv = document.getElementById('classic-login-error');
+            const errorText = document.getElementById('classic-login-error-text');
+
+            try {
+                const usernameOrEmail = document.getElementById('classic-username').value;
+                const password = document.getElementById('classic-password').value;
+
+                const result = await authManager.loginClassic(usernameOrEmail, password);
+
+                errorDiv.style.display = 'none';
+                alert('Connexion réussie! Bienvenue ' + result.user.username);
+                window.location.href = 'index.html';
+            } catch (error) {
+                errorText.textContent = error.message;
+                errorDiv.style.display = 'flex';
+            }
+        }
+
+        // CLASSIC REGISTER
+        async function handleClassicRegister(e) {
+            e.preventDefault();
+            const errorDiv = document.getElementById('classic-register-error');
+            const errorText = document.getElementById('classic-register-error-text');
+            const successDiv = document.getElementById('classic-register-success');
+            const successText = document.getElementById('classic-register-success-text');
+
+            try {
+                const username = document.getElementById('register-username').value;
+                const email = document.getElementById('register-email').value;
+                const password = document.getElementById('register-password').value;
+                const confirmPassword = document.getElementById('register-password-confirm').value;
+
+                const user = await authManager.registerClassic(username, email, password, confirmPassword);
+
+                errorDiv.style.display = 'none';
+                successText.textContent = `Inscription réussie! Bienvenue ${user.username}. Vous pouvez maintenant vous connecter.`;
+                successDiv.style.display = 'flex';
+
+                // Réinitialiser le formulaire
+                e.target.reset();
+
+                // Revenir au login après 2 secondes
+                setTimeout(() => {
+                    switchTab('classic-login');
+                }, 2000);
+            } catch (error) {
+                errorText.textContent = error.message;
+                errorDiv.style.display = 'flex';
+                successDiv.style.display = 'none';
+            }
+        }
+
+        // ZERO KNOWLEDGE LOGIN
+        async function handleZKLogin(e) {
+            e.preventDefault();
+            const errorDiv = document.getElementById('zk-login-error');
+            const errorText = document.getElementById('zk-login-error-text');
+
+            try {
+                const zkId = document.getElementById('zk-login-id').value;
+                const password = document.getElementById('zk-login-password').value;
+
+                const result = await authManager.loginZK(zkId, password);
+
+                errorDiv.style.display = 'none';
+                alert('Authentification ZK réussie!');
+                window.location.href = 'index.html';
+            } catch (error) {
+                errorText.textContent = error.message;
+                errorDiv.style.display = 'flex';
+            }
+        }
+
+        // ZERO KNOWLEDGE REGISTER
+        async function handleZKRegister(e) {
+            e.preventDefault();
+            const errorDiv = document.getElementById('zk-register-error');
+            const errorText = document.getElementById('zk-register-error-text');
+            const successDiv = document.getElementById('zk-register-success');
+            const successText = document.getElementById('zk-register-success-text');
+
+            try {
+                const zkId = document.getElementById('zk-register-id').value;
+                const password = document.getElementById('zk-register-password').value;
+
+                const result = await authManager.registerZK(zkId, password);
+
+                errorDiv.style.display = 'none';
+                successText.textContent = `Wallet ZK créé avec succès! Vous pouvez maintenant vous connecter. Clé publique: ${result.zkWallet.public_key.substring(0, 50)}...`;
+                successDiv.style.display = 'flex';
+
+                // Réinitialiser le formulaire
+                e.target.reset();
+
+                setTimeout(() => {
+                    switchZKTab('zk-login');
+                }, 3000);
+            } catch (error) {
+                errorText.textContent = error.message;
+                errorDiv.style.display = 'flex';
+                successDiv.style.display = 'none';
+            }
+        }
+    </script>
+</body>
+
+</html>

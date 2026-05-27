@@ -1,0 +1,1 @@
+les deux fichier whitepaper.md viennent du projet/repo original actuellement je suis en train de refaire tout le site web avec d'autre technologie. lis c'est deux fichier pour que tu comprenne la vision et l'idee general du projet ( WHITEPAPER_OLD.md & WHITEPAPER_MVP.md)
