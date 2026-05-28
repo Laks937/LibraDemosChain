@@ -60,11 +60,19 @@ class AuthenticationManager {
     readStoredData() {
         if (!this.hasLocalStorage()) return null;
 
-        const current = localStorage.getItem(LDC_AUTH_STORAGE_KEY);
-        if (current) return JSON.parse(current);
+        try {
+            const current = localStorage.getItem(LDC_AUTH_STORAGE_KEY);
+            if (current) return JSON.parse(current);
 
-        const legacy = localStorage.getItem(LDC_LEGACY_STORAGE_KEY);
-        if (legacy) return JSON.parse(legacy);
+            const legacy = localStorage.getItem(LDC_LEGACY_STORAGE_KEY);
+            if (legacy) return JSON.parse(legacy);
+        } catch (error) {
+            console.warn('Donnees auth corrompues, reinitialisation:', error);
+            try {
+                localStorage.removeItem(LDC_AUTH_STORAGE_KEY);
+                localStorage.removeItem(LDC_LEGACY_STORAGE_KEY);
+            } catch (_) {}
+        }
 
         return null;
     }
@@ -141,7 +149,11 @@ class AuthenticationManager {
             localStorage.setItem(LDC_AUTH_STORAGE_KEY, serialized);
             localStorage.setItem(LDC_LEGACY_STORAGE_KEY, serialized);
         } catch (error) {
+            if (error.name === 'QuotaExceededError') {
+                throw new Error('Stockage local plein. Liberez de l\'espace ou effacez les donnees du navigateur.');
+            }
             console.error('Erreur sauvegarde auth:', error);
+            throw new Error('Impossible de sauvegarder les donnees d\'authentification.');
         }
 
         return data;
@@ -966,6 +978,109 @@ class AuthenticationManager {
         const normalized = value.replace(/-/g, '+').replace(/_/g, '/');
         const padded = normalized.padEnd(normalized.length + ((4 - normalized.length % 4) % 4), '=');
         return Uint8Array.from(atob(padded), char => char.charCodeAt(0));
+    }
+
+    extensionFromMime(mime) {
+        const map = {
+            'image/jpeg': 'jpg',
+            'image/png': 'png',
+            'image/gif': 'gif',
+            'image/webp': 'webp',
+            'application/pdf': 'pdf',
+            'video/mp4': 'mp4',
+            'video/webm': 'webm',
+            'audio/webm': 'weba',
+            'audio/mpeg': 'mp3',
+            'audio/ogg': 'ogg',
+            'audio/wav': 'wav'
+        };
+        return map[mime] || 'bin';
+    }
+
+    async encryptBytes(bytes, password, aad = '') {
+        const salt = this.randomBytes(this.config.salt_size_bytes);
+        const iv = this.randomBytes(12);
+        const key = await this.deriveAesKey(password, salt, this.config.iterations);
+        const cipher = await crypto.subtle.encrypt(
+            { name: 'AES-GCM', iv, additionalData: this.encode(aad) },
+            key,
+            bytes
+        );
+        return JSON.stringify({
+            v: 1,
+            alg: 'AES-256-GCM',
+            kdf: 'PBKDF2-HMAC-SHA256',
+            iterations: this.config.iterations,
+            salt: this.bytesToBase64Url(salt),
+            iv: this.bytesToBase64Url(iv),
+            aad: await this.sha256Hex(aad),
+            ct: this.bytesToBase64Url(new Uint8Array(cipher))
+        });
+    }
+
+    async decryptBytes(encryptedPayload, password, aad = '') {
+        const payload = JSON.parse(encryptedPayload);
+        const salt = this.base64UrlToBytes(payload.salt);
+        const iv = this.base64UrlToBytes(payload.iv);
+        const ct = this.base64UrlToBytes(payload.ct);
+        const key = await this.deriveAesKey(password, salt, Number(payload.iterations) || this.config.iterations);
+        const clear = await crypto.subtle.decrypt(
+            { name: 'AES-GCM', iv, additionalData: this.encode(aad) },
+            key,
+            ct
+        );
+        return new Uint8Array(clear);
+    }
+
+    openEvidenceDB() {
+        return new Promise((resolve, reject) => {
+            if (!globalThis.indexedDB) {
+                reject(new Error('IndexedDB indisponible dans ce navigateur'));
+                return;
+            }
+            const request = indexedDB.open(KYC_EVIDENCE_DB, 1);
+            request.onupgradeneeded = event => {
+                const db = event.target.result;
+                if (!db.objectStoreNames.contains(KYC_EVIDENCE_STORE)) {
+                    db.createObjectStore(KYC_EVIDENCE_STORE, { keyPath: 'id' });
+                }
+            };
+            request.onsuccess = event => resolve(event.target.result);
+            request.onerror = event => reject(event.target.error);
+        });
+    }
+
+    async putEvidenceRecord(record) {
+        const db = await this.openEvidenceDB();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(KYC_EVIDENCE_STORE, 'readwrite');
+            const store = tx.objectStore(KYC_EVIDENCE_STORE);
+            const request = store.put(record);
+            request.onsuccess = () => { db.close(); resolve(); };
+            request.onerror = event => { db.close(); reject(event.target.error); };
+        });
+    }
+
+    async getEvidenceRecord(id) {
+        const db = await this.openEvidenceDB();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(KYC_EVIDENCE_STORE, 'readonly');
+            const store = tx.objectStore(KYC_EVIDENCE_STORE);
+            const request = store.get(id);
+            request.onsuccess = event => { db.close(); resolve(event.target.result || null); };
+            request.onerror = event => { db.close(); reject(event.target.error); };
+        });
+    }
+
+    async deleteEvidenceRecord(id) {
+        const db = await this.openEvidenceDB();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(KYC_EVIDENCE_STORE, 'readwrite');
+            const store = tx.objectStore(KYC_EVIDENCE_STORE);
+            const request = store.delete(id);
+            request.onsuccess = () => { db.close(); resolve(); };
+            request.onerror = event => { db.close(); reject(event.target.error); };
+        });
     }
 }
 

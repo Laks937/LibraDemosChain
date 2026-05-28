@@ -695,6 +695,33 @@
                             </div>
 
                             <div class="form-group">
+                                <label for="zk-register-address">Adresse</label>
+                                <input type="text" id="zk-register-address" placeholder="Numéro et rue" autocomplete="street-address" required>
+                            </div>
+
+                            <div class="form-group password-match">
+                                <div>
+                                    <label for="zk-register-postal">Code postal</label>
+                                    <input type="text" id="zk-register-postal" placeholder="Code postal" autocomplete="postal-code" required>
+                                </div>
+                                <div>
+                                    <label for="zk-register-city">Ville</label>
+                                    <input type="text" id="zk-register-city" placeholder="Ville" autocomplete="address-level2" required>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="zk-register-address-proof">Justificatif de domicile</label>
+                                <select id="zk-register-address-proof" required>
+                                    <option value="">Choisir</option>
+                                    <option value="utility_bill">Facture eau / électricité / gaz</option>
+                                    <option value="bank_statement">Relevé bancaire</option>
+                                    <option value="tax_notice">Avis d'imposition</option>
+                                    <option value="rental_agreement">Contrat de location</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
                                 <label class="consent-row" for="zk-register-consent">
                                     <input type="checkbox" id="zk-register-consent" required>
                                     <span>Je consens au chiffrement local de mon coffre KYC. Les champs KYC ne sont pas stockés en clair.</span>
@@ -906,6 +933,10 @@
                     country: document.getElementById('zk-register-country').value,
                     documentType: document.getElementById('zk-register-document-type').value,
                     documentReference: document.getElementById('zk-register-document-ref').value,
+                    addressLine: document.getElementById('zk-register-address').value,
+                    postalCode: document.getElementById('zk-register-postal').value,
+                    city: document.getElementById('zk-register-city').value,
+                    addressProofType: document.getElementById('zk-register-address-proof').value,
                     consent: document.getElementById('zk-register-consent').checked
                 };
                 const result = await authManager.registerZK(zkId, password, kycPayload);
