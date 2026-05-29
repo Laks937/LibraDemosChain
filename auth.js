@@ -26,6 +26,31 @@ const KYC_EVIDENCE_DB = 'ldc_kyc_evidence_v1';
 const KYC_EVIDENCE_STORE = 'evidence';
 const KYC_MAX_EVIDENCE_BYTES = 30 * 1024 * 1024;
 
+const KYC_POLICIES = {
+    FR: { name: 'France', country_group: 'EU', min_age: 18, address_proof_required: true, accepted_documents: ['national_id', 'passport', 'driving_licence', 'residence_permit'], liveness_required: false, voice_challenge: 'optional', credential_validity_days: 365 },
+    BE: { name: 'Belgique', country_group: 'EU', min_age: 18, address_proof_required: true, accepted_documents: ['national_id', 'passport', 'driving_licence'], liveness_required: false, voice_challenge: 'optional', credential_validity_days: 365 },
+    CH: { name: 'Suisse', country_group: 'EEA_CH', min_age: 18, address_proof_required: true, accepted_documents: ['national_id', 'passport', 'driving_licence'], liveness_required: false, voice_challenge: 'optional', credential_validity_days: 365 },
+    DE: { name: 'Allemagne', country_group: 'EU', min_age: 18, address_proof_required: true, accepted_documents: ['national_id', 'passport', 'driving_licence'], liveness_required: false, voice_challenge: 'none', credential_validity_days: 365 },
+    ES: { name: 'Espagne', country_group: 'EU', min_age: 18, address_proof_required: true, accepted_documents: ['national_id', 'passport', 'driving_licence'], liveness_required: false, voice_challenge: 'optional', credential_validity_days: 365 },
+    IT: { name: 'Italie', country_group: 'EU', min_age: 18, address_proof_required: true, accepted_documents: ['national_id', 'passport', 'driving_licence'], liveness_required: false, voice_challenge: 'optional', credential_validity_days: 365 },
+    NL: { name: 'Pays-Bas', country_group: 'EU', min_age: 18, address_proof_required: true, accepted_documents: ['national_id', 'passport', 'driving_licence'], liveness_required: false, voice_challenge: 'none', credential_validity_days: 365 },
+    PT: { name: 'Portugal', country_group: 'EU', min_age: 18, address_proof_required: true, accepted_documents: ['national_id', 'passport', 'driving_licence'], liveness_required: false, voice_challenge: 'optional', credential_validity_days: 365 },
+    CA: { name: 'Canada', country_group: 'OTHER', min_age: 18, address_proof_required: true, accepted_documents: ['passport', 'driving_licence', 'provincial_id'], liveness_required: false, voice_challenge: 'optional', credential_validity_days: 365 },
+    US: { name: 'États-Unis', country_group: 'OTHER', min_age: 18, address_proof_required: true, accepted_documents: ['passport', 'driving_licence', 'state_id'], liveness_required: false, voice_challenge: 'optional', credential_validity_days: 365 },
+    GB: { name: 'Royaume-Uni', country_group: 'OTHER', min_age: 18, address_proof_required: true, accepted_documents: ['passport', 'driving_licence'], liveness_required: false, voice_challenge: 'optional', credential_validity_days: 365 },
+    AU: { name: 'Australie', country_group: 'OTHER', min_age: 18, address_proof_required: true, accepted_documents: ['passport', 'driving_licence'], liveness_required: false, voice_challenge: 'none', credential_validity_days: 365 },
+    JP: { name: 'Japon', country_group: 'OTHER', min_age: 18, address_proof_required: true, accepted_documents: ['passport', 'driving_licence', 'my_number_card'], liveness_required: false, voice_challenge: 'none', credential_validity_days: 365 },
+    BR: { name: 'Brésil', country_group: 'OTHER', min_age: 18, address_proof_required: true, accepted_documents: ['passport', 'cpf', 'rg', 'driving_licence'], liveness_required: false, voice_challenge: 'optional', credential_validity_days: 365 },
+    OTHER: { name: 'Autre', country_group: 'OTHER', min_age: 18, address_proof_required: true, accepted_documents: ['passport'], liveness_required: false, voice_challenge: 'none', credential_validity_days: 365 }
+};
+
+const ASSURANCE_LEVELS = {
+    basic:    { label: 'Basique',   description: 'Clé cryptographique uniquement',           civic_access: 'none'          },
+    standard: { label: 'Standard',  description: 'Document + preuve de domicile',            civic_access: 'read_only'     },
+    enhanced: { label: 'Renforcé',  description: 'KYC complet + engagement biométrique',     civic_access: 'alpha_limited' },
+    maximum:  { label: 'Maximum',   description: 'eIDAS / gouvernemental + auditeur humain', civic_access: 'full_demo'     }
+};
+
 class AuthenticationManager {
     constructor() {
         this.users = [];
@@ -467,35 +492,37 @@ class AuthenticationManager {
         };
     }
 
-    async buildKYCCredential(input, password, walletId) {
+    async buildKYCCredential(input, password, walletId, userId = null) {
         const record = this.normalizeKYCInput(input);
         if (!record) {
-            return {
-                status: 'missing',
-                public_claims: {},
-                commitment: null,
-                encrypted_vault: null,
-                verified_at: null
-            };
+            return { status: 'missing', public_claims: {}, commitment: null, encrypted_vault: null, verified_at: null };
         }
 
         this.validateKYCRecord(record);
 
         const age = this.calculateAge(record.birth_date);
         if (age < 18) {
-            throw new Error('Le KYC LibraDemosChain exige une personne majeure');
+            throw new Error('Le KYC LibraDemosChain exige une personne majeure (18+)');
         }
 
+        const policy = this.getKYCPolicy(record.country);
         const evidence = this.normalizeEvidenceManifests(input.evidence || input.evidence_manifests || []);
+        const assuranceLevel = this.determineAssuranceLevel(record, evidence);
         const privateSalt = this.randomBase64Url(32);
         const canonicalRecord = this.canonicalize(record);
         const commitment = await this.sha256Hex(`${canonicalRecord}.${privateSalt}`);
+        const zkProof = await this.generateZKProof(record, privateSalt, commitment, policy);
+        const vc = await this.buildVerifiableCredential(walletId, userId, record, assuranceLevel, policy, commitment);
+
         const vault = {
-            schema_version: 1,
+            schema_version: 2,
             record,
             evidence,
             private_salt: privateSalt,
             commitment,
+            zk_proof: zkProof,
+            policy: { country: record.country, ...policy },
+            assurance_level: assuranceLevel,
             created_at: new Date().toISOString()
         };
         const encryptedVault = await this.encryptJSON(vault, password, `kyc:${walletId}`);
@@ -503,21 +530,14 @@ class AuthenticationManager {
         return {
             status: 'self_attested',
             commitment,
-            public_claims: {
-                age_over_18: true,
-                country_group: this.countryGroup(record.country),
-                document_attested: true,
-                address_attested: evidence.some(item => item.type === 'address_proof'),
-                liveness_attested: evidence.some(item => item.type === 'face_video'),
-                voice_attested: evidence.some(item => item.type === 'voice_sample'),
-                evidence_count: evidence.length,
-                disclosed_fields: ['age_over_18', 'country_group', 'document_attested'],
-                assurance_level: 'local_demo_self_attested'
-            },
+            assurance_level: assuranceLevel,
+            verifiable_credential: vc,
+            public_claims: vc.credentialSubject,
             evidence_manifests: evidence,
             evidence_status: evidence.length ? 'pending_encrypted_storage' : 'missing',
             encrypted_vault: encryptedVault,
-            verified_at: new Date().toISOString()
+            verified_at: new Date().toISOString(),
+            expiry: vc.expirationDate
         };
     }
 
@@ -527,28 +547,45 @@ class AuthenticationManager {
             return {
                 valid: false,
                 status: credential?.status || 'missing',
-                public_claims: credential?.public_claims || {}
+                public_claims: credential?.public_claims || {},
+                assurance_level: 'basic'
+            };
+        }
+
+        if (this.isCredentialExpired(credential.verifiable_credential)) {
+            return {
+                valid: false,
+                status: 'expired',
+                public_claims: credential.public_claims || {},
+                assurance_level: credential.assurance_level || 'basic',
+                expiry: credential.verifiable_credential?.expirationDate
             };
         }
 
         try {
             const vault = await this.decryptJSON(credential.encrypted_vault, password, `kyc:${wallet.id}`);
             const expected = await this.sha256Hex(`${this.canonicalize(vault.record)}.${vault.private_salt}`);
-            const valid = this.constantTimeEqual(expected, credential.commitment);
+            const commitmentValid = this.constantTimeEqual(expected, credential.commitment);
+            const zkProofValid = await this.verifyZKProof(vault.zk_proof, credential.commitment);
+            const valid = commitmentValid && zkProofValid;
 
             return {
                 valid,
                 status: valid ? credential.status : 'invalid',
                 commitment: credential.commitment,
+                assurance_level: credential.assurance_level || vault.assurance_level || 'basic',
                 public_claims: credential.public_claims,
+                verifiable_credential: credential.verifiable_credential,
                 evidence_manifests: credential.evidence_manifests || [],
-                verified_at: credential.verified_at
+                verified_at: credential.verified_at,
+                expiry: credential.expiry
             };
         } catch (error) {
             return {
                 valid: false,
                 status: 'locked',
-                public_claims: credential.public_claims || {}
+                public_claims: credential.public_claims || {},
+                assurance_level: credential.assurance_level || 'basic'
             };
         }
     }
@@ -862,7 +899,10 @@ class AuthenticationManager {
             proof_type: wallet.proof_type,
             kyc_status: wallet.kyc?.status || 'missing',
             kyc_commitment: wallet.kyc?.commitment || null,
+            kyc_assurance_level: wallet.kyc?.assurance_level || 'basic',
+            kyc_expiry: wallet.kyc?.expiry || null,
             kyc_public_claims: wallet.kyc?.public_claims || {},
+            kyc_vc_type: wallet.kyc?.verifiable_credential?.type || null,
             created_at: wallet.created_at,
             is_active: wallet.is_active !== false
         };
@@ -978,6 +1018,117 @@ class AuthenticationManager {
         const normalized = value.replace(/-/g, '+').replace(/_/g, '/');
         const padded = normalized.padEnd(normalized.length + ((4 - normalized.length % 4) % 4), '=');
         return Uint8Array.from(atob(padded), char => char.charCodeAt(0));
+    }
+
+    getKYCPolicy(country) {
+        return KYC_POLICIES[country] || KYC_POLICIES['OTHER'];
+    }
+
+    determineAssuranceLevel(record, evidenceManifests = []) {
+        const evidenceTypes = new Set((evidenceManifests || []).map(e => e.type));
+        const hasDocument = evidenceTypes.has('identity_document');
+        const hasAddress = evidenceTypes.has('address_proof') ||
+            Boolean(record?.address_line && record?.address_proof_type);
+        const hasLiveness = evidenceTypes.has('face_video');
+        const hasVoice = evidenceTypes.has('voice_sample');
+
+        if (hasDocument && hasAddress && hasLiveness && hasVoice) return 'enhanced';
+        if (hasDocument && hasAddress && hasLiveness) return 'enhanced';
+        if (hasDocument && hasAddress) return 'standard';
+        if (record?.document_type && record?.document_reference && record?.address_line) return 'standard';
+        return 'basic';
+    }
+
+    async buildVerifiableCredential(walletId, userId, record, assuranceLevel, policy, commitment) {
+        const now = new Date();
+        const expiryDate = new Date(now.getTime() + (policy.credential_validity_days || 365) * 86400000);
+        const nullifiers = {
+            vote_generic:       await this.computeNullifier(walletId, 'vote:generic_demo_v1'),
+            membership_generic: await this.computeNullifier(walletId, 'membership:ldemo_dao_v1'),
+            reward_generic:     await this.computeNullifier(walletId, 'reward:demo_campaign_v1')
+        };
+        return {
+            '@context': ['https://www.w3.org/2018/credentials/v1', 'https://ldemo.io/credentials/kyc/v1'],
+            type: ['VerifiableCredential', 'LibraDemosKYCCredential'],
+            issuer: 'did:ldemo:self_attested_demo_v1',
+            issuanceDate: now.toISOString(),
+            expirationDate: expiryDate.toISOString(),
+            credentialSubject: {
+                id: `did:ldemo:wallet:${walletId}`,
+                verified_human: true,
+                country_policy: record.country,
+                country_group: policy.country_group,
+                assurance_level: assuranceLevel,
+                civic_access: ASSURANCE_LEVELS[assuranceLevel]?.civic_access || 'none',
+                age_over_18: true,
+                document_attested: Boolean(record.document_type),
+                address_attested: Boolean(record.address_line && record.address_proof_type),
+                liveness_attested: false,
+                voice_attested: false,
+                disclosed_fields: ['age_over_18', 'country_group', 'document_attested', 'address_attested', 'assurance_level']
+            },
+            proof: {
+                type: 'EcdsaP256Challenge_SHA256_AES256GCM_LocalDemo',
+                commitment,
+                nullifiers,
+                assurance_level: assuranceLevel,
+                created: now.toISOString(),
+                status: 'self_attested_demo'
+            }
+        };
+    }
+
+    async computeNullifier(walletId, context) {
+        return this.sha256Hex(`nullifier:${context}:${walletId}`);
+    }
+
+    async generateZKProof(record, privateSalt, commitment, policy) {
+        const age = this.calculateAge(record.birth_date);
+        const witnessHash    = await this.sha256Hex(`zkwitness:${this.canonicalize(record)}:${privateSalt}`);
+        const rangeProofAge  = await this.sha256Hex(`range_proof:age_over_${policy.min_age}:${age >= policy.min_age}:${privateSalt}`);
+        const policyProof    = await this.sha256Hex(`policy_proof:${record.country}:${policy.min_age}:${privateSalt}`);
+        const addressProof   = await this.sha256Hex(`address_proof:${Boolean(record.address_line)}:${privateSalt}`);
+        return {
+            proof_system: 'sha256_pedersen_simulation_v1',
+            note: 'Demo – pas un vrai zk-SNARK. Production: Groth16 / PLONK circuit requis.',
+            commitment,
+            witness_hash: witnessHash,
+            public_inputs: {
+                range_proof_age_over_18: rangeProofAge,
+                policy_satisfied: policyProof,
+                address_proof: addressProof,
+                country_policy: record.country
+            },
+            created_at: new Date().toISOString()
+        };
+    }
+
+    async verifyZKProof(proof, commitment) {
+        if (!proof?.commitment || !commitment) return false;
+        return this.constantTimeEqual(proof.commitment, commitment);
+    }
+
+    isCredentialExpired(vc) {
+        if (!vc?.expirationDate) return false;
+        return new Date(vc.expirationDate).getTime() <= Date.now();
+    }
+
+    async generateSelectiveDisclosure(wallet, password, disclosedFields = []) {
+        if (!wallet?.kyc?.encrypted_vault) {
+            throw new Error('Coffre KYC introuvable');
+        }
+        const vault = await this.decryptJSON(wallet.kyc.encrypted_vault, password, `kyc:${wallet.id}`);
+        const values = {};
+        for (const field of disclosedFields) {
+            if (vault.record && field in vault.record) values[field] = vault.record[field];
+        }
+        return {
+            wallet_id: wallet.id,
+            disclosed_fields: disclosedFields,
+            values,
+            verifiable_credential: wallet.kyc.verifiable_credential,
+            generated_at: new Date().toISOString()
+        };
     }
 
     extensionFromMime(mime) {
