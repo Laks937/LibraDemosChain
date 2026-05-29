@@ -26,31 +26,6 @@ const KYC_EVIDENCE_DB = 'ldc_kyc_evidence_v1';
 const KYC_EVIDENCE_STORE = 'evidence';
 const KYC_MAX_EVIDENCE_BYTES = 30 * 1024 * 1024;
 
-const KYC_POLICIES = {
-    FR: { name: 'France', country_group: 'EU', min_age: 18, address_proof_required: true, accepted_documents: ['national_id', 'passport', 'driving_licence', 'residence_permit'], liveness_required: false, voice_challenge: 'optional', credential_validity_days: 365 },
-    BE: { name: 'Belgique', country_group: 'EU', min_age: 18, address_proof_required: true, accepted_documents: ['national_id', 'passport', 'driving_licence'], liveness_required: false, voice_challenge: 'optional', credential_validity_days: 365 },
-    CH: { name: 'Suisse', country_group: 'EEA_CH', min_age: 18, address_proof_required: true, accepted_documents: ['national_id', 'passport', 'driving_licence'], liveness_required: false, voice_challenge: 'optional', credential_validity_days: 365 },
-    DE: { name: 'Allemagne', country_group: 'EU', min_age: 18, address_proof_required: true, accepted_documents: ['national_id', 'passport', 'driving_licence'], liveness_required: false, voice_challenge: 'none', credential_validity_days: 365 },
-    ES: { name: 'Espagne', country_group: 'EU', min_age: 18, address_proof_required: true, accepted_documents: ['national_id', 'passport', 'driving_licence'], liveness_required: false, voice_challenge: 'optional', credential_validity_days: 365 },
-    IT: { name: 'Italie', country_group: 'EU', min_age: 18, address_proof_required: true, accepted_documents: ['national_id', 'passport', 'driving_licence'], liveness_required: false, voice_challenge: 'optional', credential_validity_days: 365 },
-    NL: { name: 'Pays-Bas', country_group: 'EU', min_age: 18, address_proof_required: true, accepted_documents: ['national_id', 'passport', 'driving_licence'], liveness_required: false, voice_challenge: 'none', credential_validity_days: 365 },
-    PT: { name: 'Portugal', country_group: 'EU', min_age: 18, address_proof_required: true, accepted_documents: ['national_id', 'passport', 'driving_licence'], liveness_required: false, voice_challenge: 'optional', credential_validity_days: 365 },
-    CA: { name: 'Canada', country_group: 'OTHER', min_age: 18, address_proof_required: true, accepted_documents: ['passport', 'driving_licence', 'provincial_id'], liveness_required: false, voice_challenge: 'optional', credential_validity_days: 365 },
-    US: { name: 'États-Unis', country_group: 'OTHER', min_age: 18, address_proof_required: true, accepted_documents: ['passport', 'driving_licence', 'state_id'], liveness_required: false, voice_challenge: 'optional', credential_validity_days: 365 },
-    GB: { name: 'Royaume-Uni', country_group: 'OTHER', min_age: 18, address_proof_required: true, accepted_documents: ['passport', 'driving_licence'], liveness_required: false, voice_challenge: 'optional', credential_validity_days: 365 },
-    AU: { name: 'Australie', country_group: 'OTHER', min_age: 18, address_proof_required: true, accepted_documents: ['passport', 'driving_licence'], liveness_required: false, voice_challenge: 'none', credential_validity_days: 365 },
-    JP: { name: 'Japon', country_group: 'OTHER', min_age: 18, address_proof_required: true, accepted_documents: ['passport', 'driving_licence', 'my_number_card'], liveness_required: false, voice_challenge: 'none', credential_validity_days: 365 },
-    BR: { name: 'Brésil', country_group: 'OTHER', min_age: 18, address_proof_required: true, accepted_documents: ['passport', 'cpf', 'rg', 'driving_licence'], liveness_required: false, voice_challenge: 'optional', credential_validity_days: 365 },
-    OTHER: { name: 'Autre', country_group: 'OTHER', min_age: 18, address_proof_required: true, accepted_documents: ['passport'], liveness_required: false, voice_challenge: 'none', credential_validity_days: 365 }
-};
-
-const ASSURANCE_LEVELS = {
-    basic:    { label: 'Basique',   description: 'Clé cryptographique uniquement',           civic_access: 'none'          },
-    standard: { label: 'Standard',  description: 'Document + preuve de domicile',            civic_access: 'read_only'     },
-    enhanced: { label: 'Renforcé',  description: 'KYC complet + engagement biométrique',     civic_access: 'alpha_limited' },
-    maximum:  { label: 'Maximum',   description: 'eIDAS / gouvernemental + auditeur humain', civic_access: 'full_demo'     }
-};
-
 class AuthenticationManager {
     constructor() {
         this.users = [];
@@ -85,19 +60,11 @@ class AuthenticationManager {
     readStoredData() {
         if (!this.hasLocalStorage()) return null;
 
-        try {
-            const current = localStorage.getItem(LDC_AUTH_STORAGE_KEY);
-            if (current) return JSON.parse(current);
+        const current = localStorage.getItem(LDC_AUTH_STORAGE_KEY);
+        if (current) return JSON.parse(current);
 
-            const legacy = localStorage.getItem(LDC_LEGACY_STORAGE_KEY);
-            if (legacy) return JSON.parse(legacy);
-        } catch (error) {
-            console.warn('Donnees auth corrompues, reinitialisation:', error);
-            try {
-                localStorage.removeItem(LDC_AUTH_STORAGE_KEY);
-                localStorage.removeItem(LDC_LEGACY_STORAGE_KEY);
-            } catch (_) {}
-        }
+        const legacy = localStorage.getItem(LDC_LEGACY_STORAGE_KEY);
+        if (legacy) return JSON.parse(legacy);
 
         return null;
     }
@@ -174,11 +141,7 @@ class AuthenticationManager {
             localStorage.setItem(LDC_AUTH_STORAGE_KEY, serialized);
             localStorage.setItem(LDC_LEGACY_STORAGE_KEY, serialized);
         } catch (error) {
-            if (error.name === 'QuotaExceededError') {
-                throw new Error('Stockage local plein. Liberez de l\'espace ou effacez les donnees du navigateur.');
-            }
             console.error('Erreur sauvegarde auth:', error);
-            throw new Error('Impossible de sauvegarder les donnees d\'authentification.');
         }
 
         return data;
@@ -492,37 +455,38 @@ class AuthenticationManager {
         };
     }
 
-    async buildKYCCredential(input, password, walletId, userId = null) {
+    async buildKYCCredential(input, password, walletId) {
         const record = this.normalizeKYCInput(input);
         if (!record) {
-            return { status: 'missing', public_claims: {}, commitment: null, encrypted_vault: null, verified_at: null };
+            return {
+                status: 'missing',
+                public_claims: {},
+                commitment: null,
+                encrypted_vault: null,
+                verified_at: null
+            };
         }
 
         this.validateKYCRecord(record);
 
         const age = this.calculateAge(record.birth_date);
         if (age < 18) {
-            throw new Error('Le KYC LibraDemosChain exige une personne majeure (18+)');
+            throw new Error('Le KYC LibraDemosChain exige une personne majeure');
         }
 
-        const policy = this.getKYCPolicy(record.country);
         const evidence = this.normalizeEvidenceManifests(input.evidence || input.evidence_manifests || []);
-        const assuranceLevel = this.determineAssuranceLevel(record, evidence);
+        if (input.requireEvidence !== false) {
+            this.validateEvidenceBundle(evidence);
+        }
         const privateSalt = this.randomBase64Url(32);
         const canonicalRecord = this.canonicalize(record);
         const commitment = await this.sha256Hex(`${canonicalRecord}.${privateSalt}`);
-        const zkProof = await this.generateZKProof(record, privateSalt, commitment, policy);
-        const vc = await this.buildVerifiableCredential(walletId, userId, record, assuranceLevel, policy, commitment);
-
         const vault = {
-            schema_version: 2,
+            schema_version: 1,
             record,
             evidence,
             private_salt: privateSalt,
             commitment,
-            zk_proof: zkProof,
-            policy: { country: record.country, ...policy },
-            assurance_level: assuranceLevel,
             created_at: new Date().toISOString()
         };
         const encryptedVault = await this.encryptJSON(vault, password, `kyc:${walletId}`);
@@ -530,14 +494,21 @@ class AuthenticationManager {
         return {
             status: 'self_attested',
             commitment,
-            assurance_level: assuranceLevel,
-            verifiable_credential: vc,
-            public_claims: vc.credentialSubject,
+            public_claims: {
+                age_over_18: true,
+                country_group: this.countryGroup(record.country),
+                document_attested: true,
+                address_attested: evidence.some(item => item.type === 'address_proof'),
+                liveness_attested: evidence.some(item => item.type === 'face_video'),
+                voice_attested: evidence.some(item => item.type === 'voice_sample'),
+                evidence_count: evidence.length,
+                disclosed_fields: ['age_over_18', 'country_group', 'document_attested'],
+                assurance_level: 'local_demo_self_attested'
+            },
             evidence_manifests: evidence,
             evidence_status: evidence.length ? 'pending_encrypted_storage' : 'missing',
             encrypted_vault: encryptedVault,
-            verified_at: new Date().toISOString(),
-            expiry: vc.expirationDate
+            verified_at: new Date().toISOString()
         };
     }
 
@@ -547,45 +518,28 @@ class AuthenticationManager {
             return {
                 valid: false,
                 status: credential?.status || 'missing',
-                public_claims: credential?.public_claims || {},
-                assurance_level: 'basic'
-            };
-        }
-
-        if (this.isCredentialExpired(credential.verifiable_credential)) {
-            return {
-                valid: false,
-                status: 'expired',
-                public_claims: credential.public_claims || {},
-                assurance_level: credential.assurance_level || 'basic',
-                expiry: credential.verifiable_credential?.expirationDate
+                public_claims: credential?.public_claims || {}
             };
         }
 
         try {
             const vault = await this.decryptJSON(credential.encrypted_vault, password, `kyc:${wallet.id}`);
             const expected = await this.sha256Hex(`${this.canonicalize(vault.record)}.${vault.private_salt}`);
-            const commitmentValid = this.constantTimeEqual(expected, credential.commitment);
-            const zkProofValid = await this.verifyZKProof(vault.zk_proof, credential.commitment);
-            const valid = commitmentValid && zkProofValid;
+            const valid = this.constantTimeEqual(expected, credential.commitment);
 
             return {
                 valid,
                 status: valid ? credential.status : 'invalid',
                 commitment: credential.commitment,
-                assurance_level: credential.assurance_level || vault.assurance_level || 'basic',
                 public_claims: credential.public_claims,
-                verifiable_credential: credential.verifiable_credential,
                 evidence_manifests: credential.evidence_manifests || [],
-                verified_at: credential.verified_at,
-                expiry: credential.expiry
+                verified_at: credential.verified_at
             };
         } catch (error) {
             return {
                 valid: false,
                 status: 'locked',
-                public_claims: credential.public_claims || {},
-                assurance_level: credential.assurance_level || 'basic'
+                public_claims: credential.public_claims || {}
             };
         }
     }
@@ -660,6 +614,22 @@ class AuthenticationManager {
                 captured_at: item.captured_at || new Date().toISOString(),
                 storage: item.storage || 'pending_encryption'
             }));
+    }
+
+    validateEvidenceBundle(evidence) {
+        const types = new Set(evidence.map(item => item.type));
+        if (!types.has('identity_document')) {
+            throw new Error('Piece d identite requise');
+        }
+        if (!types.has('address_proof')) {
+            throw new Error('Justificatif de domicile requis');
+        }
+        if (!types.has('face_video')) {
+            throw new Error('Video visage et mouvement requise');
+        }
+        if (!types.has('voice_sample')) {
+            throw new Error('Echantillon vocal requis');
+        }
     }
 
     calculateAge(birthDate) {
@@ -771,6 +741,32 @@ class AuthenticationManager {
         });
     }
 
+    async encryptBytes(bytes, password, aad = '') {
+        const salt = this.randomBytes(this.config.salt_size_bytes);
+        const iv = this.randomBytes(12);
+        const key = await this.deriveAesKey(password, salt, this.config.iterations);
+        const cipher = await crypto.subtle.encrypt(
+            {
+                name: 'AES-GCM',
+                iv,
+                additionalData: this.encode(aad)
+            },
+            key,
+            bytes
+        );
+
+        return {
+            v: 1,
+            alg: 'AES-256-GCM',
+            kdf: 'PBKDF2-HMAC-SHA256',
+            iterations: this.config.iterations,
+            salt: this.bytesToBase64Url(salt),
+            iv: this.bytesToBase64Url(iv),
+            aad: await this.sha256Hex(aad),
+            ct: this.bytesToBase64Url(new Uint8Array(cipher))
+        };
+    }
+
     async decryptJSON(encryptedPayload, password, aad = '') {
         const payload = JSON.parse(encryptedPayload);
         const salt = this.base64UrlToBytes(payload.salt);
@@ -809,6 +805,43 @@ class AuthenticationManager {
             false,
             ['deriveBits', 'deriveKey']
         );
+    }
+
+    openEvidenceDB() {
+        return new Promise((resolve, reject) => {
+            if (typeof indexedDB === 'undefined') {
+                reject(new Error('IndexedDB indisponible pour stocker les pieces chiffrees'));
+                return;
+            }
+
+            const request = indexedDB.open(KYC_EVIDENCE_DB, 1);
+            request.onupgradeneeded = () => {
+                const db = request.result;
+                if (!db.objectStoreNames.contains(KYC_EVIDENCE_STORE)) {
+                    const store = db.createObjectStore(KYC_EVIDENCE_STORE, { keyPath: 'id' });
+                    store.createIndex('wallet_id', 'wallet_id', { unique: false });
+                    store.createIndex('type', 'type', { unique: false });
+                }
+            };
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error || new Error('Ouverture IndexedDB impossible'));
+        });
+    }
+
+    async putEvidenceRecord(record) {
+        const db = await this.openEvidenceDB();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(KYC_EVIDENCE_STORE, 'readwrite');
+            tx.objectStore(KYC_EVIDENCE_STORE).put(record);
+            tx.oncomplete = () => {
+                db.close();
+                resolve(record);
+            };
+            tx.onerror = () => {
+                db.close();
+                reject(tx.error || new Error('Stockage evidence impossible'));
+            };
+        });
     }
 
     createSession(userId, authMethod) {
@@ -899,10 +932,9 @@ class AuthenticationManager {
             proof_type: wallet.proof_type,
             kyc_status: wallet.kyc?.status || 'missing',
             kyc_commitment: wallet.kyc?.commitment || null,
-            kyc_assurance_level: wallet.kyc?.assurance_level || 'basic',
-            kyc_expiry: wallet.kyc?.expiry || null,
             kyc_public_claims: wallet.kyc?.public_claims || {},
-            kyc_vc_type: wallet.kyc?.verifiable_credential?.type || null,
+            kyc_evidence_status: wallet.kyc?.evidence_status || 'missing',
+            kyc_evidence_count: wallet.kyc?.evidence_manifests?.length || 0,
             created_at: wallet.created_at,
             is_active: wallet.is_active !== false
         };
@@ -1020,218 +1052,20 @@ class AuthenticationManager {
         return Uint8Array.from(atob(padded), char => char.charCodeAt(0));
     }
 
-    getKYCPolicy(country) {
-        return KYC_POLICIES[country] || KYC_POLICIES['OTHER'];
-    }
-
-    determineAssuranceLevel(record, evidenceManifests = []) {
-        const evidenceTypes = new Set((evidenceManifests || []).map(e => e.type));
-        const hasDocument = evidenceTypes.has('identity_document');
-        const hasAddress = evidenceTypes.has('address_proof') ||
-            Boolean(record?.address_line && record?.address_proof_type);
-        const hasLiveness = evidenceTypes.has('face_video');
-        const hasVoice = evidenceTypes.has('voice_sample');
-
-        if (hasDocument && hasAddress && hasLiveness && hasVoice) return 'enhanced';
-        if (hasDocument && hasAddress && hasLiveness) return 'enhanced';
-        if (hasDocument && hasAddress) return 'standard';
-        if (record?.document_type && record?.document_reference && record?.address_line) return 'standard';
-        return 'basic';
-    }
-
-    async buildVerifiableCredential(walletId, userId, record, assuranceLevel, policy, commitment) {
-        const now = new Date();
-        const expiryDate = new Date(now.getTime() + (policy.credential_validity_days || 365) * 86400000);
-        const nullifiers = {
-            vote_generic:       await this.computeNullifier(walletId, 'vote:generic_demo_v1'),
-            membership_generic: await this.computeNullifier(walletId, 'membership:ldemo_dao_v1'),
-            reward_generic:     await this.computeNullifier(walletId, 'reward:demo_campaign_v1')
-        };
-        return {
-            '@context': ['https://www.w3.org/2018/credentials/v1', 'https://ldemo.io/credentials/kyc/v1'],
-            type: ['VerifiableCredential', 'LibraDemosKYCCredential'],
-            issuer: 'did:ldemo:self_attested_demo_v1',
-            issuanceDate: now.toISOString(),
-            expirationDate: expiryDate.toISOString(),
-            credentialSubject: {
-                id: `did:ldemo:wallet:${walletId}`,
-                verified_human: true,
-                country_policy: record.country,
-                country_group: policy.country_group,
-                assurance_level: assuranceLevel,
-                civic_access: ASSURANCE_LEVELS[assuranceLevel]?.civic_access || 'none',
-                age_over_18: true,
-                document_attested: Boolean(record.document_type),
-                address_attested: Boolean(record.address_line && record.address_proof_type),
-                liveness_attested: false,
-                voice_attested: false,
-                disclosed_fields: ['age_over_18', 'country_group', 'document_attested', 'address_attested', 'assurance_level']
-            },
-            proof: {
-                type: 'EcdsaP256Challenge_SHA256_AES256GCM_LocalDemo',
-                commitment,
-                nullifiers,
-                assurance_level: assuranceLevel,
-                created: now.toISOString(),
-                status: 'self_attested_demo'
-            }
-        };
-    }
-
-    async computeNullifier(walletId, context) {
-        return this.sha256Hex(`nullifier:${context}:${walletId}`);
-    }
-
-    async generateZKProof(record, privateSalt, commitment, policy) {
-        const age = this.calculateAge(record.birth_date);
-        const witnessHash    = await this.sha256Hex(`zkwitness:${this.canonicalize(record)}:${privateSalt}`);
-        const rangeProofAge  = await this.sha256Hex(`range_proof:age_over_${policy.min_age}:${age >= policy.min_age}:${privateSalt}`);
-        const policyProof    = await this.sha256Hex(`policy_proof:${record.country}:${policy.min_age}:${privateSalt}`);
-        const addressProof   = await this.sha256Hex(`address_proof:${Boolean(record.address_line)}:${privateSalt}`);
-        return {
-            proof_system: 'sha256_pedersen_simulation_v1',
-            note: 'Demo – pas un vrai zk-SNARK. Production: Groth16 / PLONK circuit requis.',
-            commitment,
-            witness_hash: witnessHash,
-            public_inputs: {
-                range_proof_age_over_18: rangeProofAge,
-                policy_satisfied: policyProof,
-                address_proof: addressProof,
-                country_policy: record.country
-            },
-            created_at: new Date().toISOString()
-        };
-    }
-
-    async verifyZKProof(proof, commitment) {
-        if (!proof?.commitment || !commitment) return false;
-        return this.constantTimeEqual(proof.commitment, commitment);
-    }
-
-    isCredentialExpired(vc) {
-        if (!vc?.expirationDate) return false;
-        return new Date(vc.expirationDate).getTime() <= Date.now();
-    }
-
-    async generateSelectiveDisclosure(wallet, password, disclosedFields = []) {
-        if (!wallet?.kyc?.encrypted_vault) {
-            throw new Error('Coffre KYC introuvable');
-        }
-        const vault = await this.decryptJSON(wallet.kyc.encrypted_vault, password, `kyc:${wallet.id}`);
-        const values = {};
-        for (const field of disclosedFields) {
-            if (vault.record && field in vault.record) values[field] = vault.record[field];
-        }
-        return {
-            wallet_id: wallet.id,
-            disclosed_fields: disclosedFields,
-            values,
-            verifiable_credential: wallet.kyc.verifiable_credential,
-            generated_at: new Date().toISOString()
-        };
-    }
-
-    extensionFromMime(mime) {
+    extensionFromMime(mime = '') {
+        const clean = mime.split(';')[0].trim().toLowerCase();
         const map = {
             'image/jpeg': 'jpg',
             'image/png': 'png',
-            'image/gif': 'gif',
             'image/webp': 'webp',
             'application/pdf': 'pdf',
-            'video/mp4': 'mp4',
             'video/webm': 'webm',
-            'audio/webm': 'weba',
+            'video/mp4': 'mp4',
+            'audio/webm': 'webm',
             'audio/mpeg': 'mp3',
-            'audio/ogg': 'ogg',
             'audio/wav': 'wav'
         };
-        return map[mime] || 'bin';
-    }
-
-    async encryptBytes(bytes, password, aad = '') {
-        const salt = this.randomBytes(this.config.salt_size_bytes);
-        const iv = this.randomBytes(12);
-        const key = await this.deriveAesKey(password, salt, this.config.iterations);
-        const cipher = await crypto.subtle.encrypt(
-            { name: 'AES-GCM', iv, additionalData: this.encode(aad) },
-            key,
-            bytes
-        );
-        return JSON.stringify({
-            v: 1,
-            alg: 'AES-256-GCM',
-            kdf: 'PBKDF2-HMAC-SHA256',
-            iterations: this.config.iterations,
-            salt: this.bytesToBase64Url(salt),
-            iv: this.bytesToBase64Url(iv),
-            aad: await this.sha256Hex(aad),
-            ct: this.bytesToBase64Url(new Uint8Array(cipher))
-        });
-    }
-
-    async decryptBytes(encryptedPayload, password, aad = '') {
-        const payload = JSON.parse(encryptedPayload);
-        const salt = this.base64UrlToBytes(payload.salt);
-        const iv = this.base64UrlToBytes(payload.iv);
-        const ct = this.base64UrlToBytes(payload.ct);
-        const key = await this.deriveAesKey(password, salt, Number(payload.iterations) || this.config.iterations);
-        const clear = await crypto.subtle.decrypt(
-            { name: 'AES-GCM', iv, additionalData: this.encode(aad) },
-            key,
-            ct
-        );
-        return new Uint8Array(clear);
-    }
-
-    openEvidenceDB() {
-        return new Promise((resolve, reject) => {
-            if (!globalThis.indexedDB) {
-                reject(new Error('IndexedDB indisponible dans ce navigateur'));
-                return;
-            }
-            const request = indexedDB.open(KYC_EVIDENCE_DB, 1);
-            request.onupgradeneeded = event => {
-                const db = event.target.result;
-                if (!db.objectStoreNames.contains(KYC_EVIDENCE_STORE)) {
-                    db.createObjectStore(KYC_EVIDENCE_STORE, { keyPath: 'id' });
-                }
-            };
-            request.onsuccess = event => resolve(event.target.result);
-            request.onerror = event => reject(event.target.error);
-        });
-    }
-
-    async putEvidenceRecord(record) {
-        const db = await this.openEvidenceDB();
-        return new Promise((resolve, reject) => {
-            const tx = db.transaction(KYC_EVIDENCE_STORE, 'readwrite');
-            const store = tx.objectStore(KYC_EVIDENCE_STORE);
-            const request = store.put(record);
-            request.onsuccess = () => { db.close(); resolve(); };
-            request.onerror = event => { db.close(); reject(event.target.error); };
-        });
-    }
-
-    async getEvidenceRecord(id) {
-        const db = await this.openEvidenceDB();
-        return new Promise((resolve, reject) => {
-            const tx = db.transaction(KYC_EVIDENCE_STORE, 'readonly');
-            const store = tx.objectStore(KYC_EVIDENCE_STORE);
-            const request = store.get(id);
-            request.onsuccess = event => { db.close(); resolve(event.target.result || null); };
-            request.onerror = event => { db.close(); reject(event.target.error); };
-        });
-    }
-
-    async deleteEvidenceRecord(id) {
-        const db = await this.openEvidenceDB();
-        return new Promise((resolve, reject) => {
-            const tx = db.transaction(KYC_EVIDENCE_STORE, 'readwrite');
-            const store = tx.objectStore(KYC_EVIDENCE_STORE);
-            const request = store.delete(id);
-            request.onsuccess = () => { db.close(); resolve(); };
-            request.onerror = event => { db.close(); reject(event.target.error); };
-        });
+        return map[clean] || 'bin';
     }
 }
 
